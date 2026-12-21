@@ -1,33 +1,38 @@
 # COGNITION — Progress Record
 
-> Durable record for resuming work. Updated throughout the build session (started 2026-12-22 ~03:00 local).
+> Durable record for resuming work. Session started 2026-12-22 ~03:00 local time on the owner’s MacBook Air M4.
 
 ## Current milestone
-Phase B/C — backend vertical slice + cognitive engine (complete, real-model verified). Next: test suite (parallel) and NUEVA frontend.
+Phase F/G — integration, hardening, visual refinement complete; real-model laboratory run in progress; release preparation next.
 
 ## Environment (verified)
-- MacBook Air M4, 24 GB, macOS 27.2.1; Node 26.15.1 (native TS type stripping), npm 11, TypeScript 7.1.2
-- Ollama 0.40.25 with `qwen3:4b` (Q4_K_M, thinking model, ~34 tok/s) and `nomic-embed-text`
-- whisper.cpp 1.9.2 installed (`whisper-server`), **no speech model present** (only a test stub) — not downloaded
-- Playwright browsers cached (chromium 1260, webkit 2413)
+- MacBook Air M4, 24 GB, macOS 27.2.1; Node 26.15.1 (native TS type stripping); npm 11; TypeScript 7.1.2; Swift 6.4 (CLT only)
+- Ollama 0.40.25 — `qwen3:4b` (Q4_K_M, reasoning model, ~34 tok/s) and `nomic-embed-text`
+- whisper.cpp 1.9.2 installed; **no speech model** (only a test stub) — not downloaded (needs owner consent)
+- Playwright browsers cached (Chromium, WebKit)
 
-## Key decisions (see docs/ARCHITECTURE.md for detail)
-1. TypeScript monorepo: `packages/contracts` (zod), `apps/server` (Node `node:http` + `node:sqlite`), `apps/web` (React 19 + Vite 8). No server framework — small auditable router.
-2. Storage: SQLite WAL. `system.db` (auth, settings, lab), `owner.db` (owner workspace), `guests/<space>.db` (one file per guest session). Data lives in `~/Library/Application Support/COGNITION`.
-3. qwen3 reasoning: never send `think:false` (on Ollama 0.40.25 it leaks reasoning into content). Reasoning text is discarded; only token counts/durations are shown. A `ReasoningFilter` strips any leaked `<think>` text defensively.
-4. Planning is an explicit model call producing schema-validated JSON (Ollama `format`), executed through a fail-closed tool gateway with human approval for writes.
-5. Lab tasks scored deterministically; each run uses a fresh in-memory workspace.
+## Completed
+- **Server** (`apps/server`): node:http + node:sqlite; kernel with budgets/deadline (pauses during approvals)/cancellation; working memory with pinned constraints, versioned summaries; episodic/semantic memory with provenance, dedup, contradiction handling, review queue; hybrid FTS5 + embedding retrieval; attention selection records; rule-based + model planner; fail-closed tool gateway with approvals and idempotency; procedures registry; deterministic reflection + 1 retry; consolidation; objectives with pause/resume/cancel; guest isolation via per-guest DB files; local auth (claim codes, hashed sessions, CSRF, Host/Origin checks, CSP); backup/verify/restore; laboratory (16 tasks × 4 configs); Universal Brain MCP adapter (read-only, off by default).
+- **Web** (`apps/web`): NUEVA design system; Chamfer wordmark; Interface (welcome, conversation, instrument margin, live trace, approvals, activity, model picker, depth, attachments, voice); Immersion; Architect (Cycles, Memory, Objectives, Tools, Laboratory, Models, System, Settings); ⌘K palette; guest dialogs; accessible dialogs.
+- **Native app** (`apps/macos`): Swift/AppKit + WKWebView shell managing server lifecycle; icon; `build.sh` → 3.7 MB ad-hoc-signed bundle. Lifecycle verified (start, sign-in, quit → server SIGTERM).
+- **Tests**: backend 141 (node:test, fixture provider); e2e 40 (20 journeys × Chromium + WebKit, incl. axe audits). `npm audit`: 0 vulnerabilities.
+- **Docs**: README, architecture, subsystems, security, providers, guest mode, laboratory (method), performance (measured), accessibility, dependencies, skills, backup, troubleshooting, development, user guide, design, known limitations.
 
-## Verified so far
-- `tsc` clean for server (34 files).
-- Real-model API slice (qwen3:4b): greeting (direct, 1 call, ~15 s incl. 411 reasoning tokens); arithmetic (deliberate → plan → math.evaluate → exact 3,163,535,293 → evaluation pass, 2 calls, ~42 s). Orchestration overhead 8–18 ms.
+## Key decisions
+1. No server framework (Hono 5 etc. unverifiable) — small auditable router on node:http.
+2. Never send `think:false` to Ollama (leaks reasoning into content on 0.40.25); reasoning text is never displayed or stored.
+3. Separate SQLite file per guest session — isolation is structural, not a WHERE clause.
+4. Rule-based planner for unambiguous requests (saves a 10–25 s planning call on qwen3:4b).
+5. Composer chamfer drawn on pseudo-element layers (clip-path on the container clipped its menus).
+6. Third-party skills reviewed but not installed (one plugin exfiltrates API keys; another runs unpinned npx).
+
+## In progress
+- Real-model laboratory run `lab_0mxxvih7jcd22597f62ff` (qwen3:4b, A–D, 16 tasks, 1 rep) on the main instance (port 7099, default data dir). CLI log: scratchpad `lab-real-1.log`.
 
 ## Remaining
-- Backend automated tests (node:test, fixture provider)
-- NUEVA design system, wordmark explorations, Interface / Immersion / Architect
-- Playwright e2e + screenshots + accessibility audit
-- Lab run on real model; performance measurements
-- macOS app packaging; docs; CI; push
+- Record lab results in `docs/LABORATORY.md`; overhead numbers into `docs/PERFORMANCE.md`
+- `npm run test:real`; final real-model screenshots to `design/screenshots/final/`
+- Release notes; push to GitHub; check CI; install app to `~/Applications`; launch clean final instance
 
 ## Known issues
-- (none recorded yet)
+See `docs/KNOWN_LIMITATIONS.md`.
