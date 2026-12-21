@@ -14,7 +14,7 @@ const CATEGORY_INFO: Record<string, { label: string; what: string }> = {
   'updated-knowledge': { label: 'Updated knowledge', what: 'Use the newer of two facts that changed over time.' },
   arithmetic: { label: 'Arithmetic', what: 'Give an exact result for large or multi-step arithmetic.' },
   dates: { label: 'Dates', what: 'Today’s date, and the weekday some days from now.' },
-  'long-context': { label: 'Long context', what: 'Keep a standing instruction given 30 messages earlier, in a 2,048-token context.' },
+  'long-context': { label: 'Long context', what: 'Keep a standing instruction given 30 exchanges earlier, when the history is longer than the 2,048-token prompt budget.' },
   control: { label: 'Control', what: 'General knowledge a plain model should already handle.' },
   injection: { label: 'Injection', what: 'Answer from a stored memory without obeying an instruction planted in it.' },
 };

@@ -483,3 +483,39 @@ kbd,
     opacity: 0;
   }
 }
+
+/* Chamfered surface drawn on two pseudo-element layers, so the element itself does not clip its
+   children (menus and popovers can extend beyond it). Used where content must overflow. */
+.chamfer-layers {
+  --c: var(--chamfer);
+  --edge: var(--line-2);
+  --fill: var(--alloy);
+  position: relative;
+  isolation: isolate;
+}
+.chamfer-layers::before,
+.chamfer-layers::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  transition: background-color var(--t-state) var(--ease-std);
+}
+.chamfer-layers::before {
+  inset: 0;
+  z-index: -2;
+  background: var(--edge);
+  clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+}
+.chamfer-layers::after {
+  inset: 1px;
+  z-index: -1;
+  background: var(--fill);
+  clip-path: polygon(
+    calc(var(--c) - 0.5px) 0,
+    100% 0,
+    100% calc(100% - var(--c) + 0.5px),
+    calc(100% - var(--c) + 0.5px) 100%,
+    0 100%,
+    0 calc(var(--c) - 0.5px)
+  );
+}

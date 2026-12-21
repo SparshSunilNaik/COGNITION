@@ -99,6 +99,10 @@ test.describe('Interface — conversation journeys (fixture provider)', () => {
     const menu = page.getByRole('menu', { name: 'Models' });
     await expect(menu).toContainText('Test fixture — not a real model');
     await expect(menu.getByRole('menuitemradio', { name: /fixture-reader/ })).toHaveAttribute('aria-checked', 'true');
+    // Regression: the menu must not be clipped by the composer's chamfered frame (clip-path also clips hit-testing).
+    const box = (await menu.boundingBox())!;
+    const topIsReachable = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('[role="menu"]'), [box.x + box.width / 2, box.y + 8]);
+    expect(topIsReachable).toBe(true);
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
   });

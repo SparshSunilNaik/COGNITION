@@ -6,11 +6,9 @@
 .arch-tabs {
   position: sticky;
   top: 0;
-  z-index: 5;
+  z-index: 10; /* above any positioned content (charts, sticky table headers) */
   border-bottom: 1px solid var(--line);
-  background: rgba(8, 11, 18, 0.9);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: var(--void); /* opaque: dense tables must never ghost through */
 }
 :root[data-power='low'] .arch-tabs {
   backdrop-filter: none;
@@ -941,7 +939,7 @@
 }
 .task-group__head {
   position: sticky;
-  top: 0;
+  top: 45px; /* below the Architect tab bar */
   z-index: 1;
   display: flex;
   align-items: center;

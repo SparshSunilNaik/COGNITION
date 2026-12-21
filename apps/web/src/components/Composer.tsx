@@ -177,7 +177,7 @@ export function Composer({ variant = 'docked', autoFocus = false }: { variant?: 
   const state = running ? 'active' : 'idle';
   return (
     <div className={`composer composer--${variant}`} data-state={state} data-dragging={dragging || undefined} onDragOver={(e) => (e.preventDefault(), setDragging(true))} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
-      <div className="composer__frame chamfer-edge">
+      <div className="composer__frame chamfer-layers">
         <span className="composer__signal" aria-hidden="true" />
         {attachments.length > 0 && (
           <ul className="composer__files" aria-label="Attachments">

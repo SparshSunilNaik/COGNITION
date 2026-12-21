@@ -7,8 +7,6 @@
   --fill: var(--alloy);
   --c: var(--chamfer);
   padding: 14px 20px 12px 18px;
-  transition: background-color var(--t-state) var(--ease-std);
-  box-shadow: var(--lift-1);
 }
 .composer:focus-within .composer__frame {
   --edge: var(--ion-edge);
