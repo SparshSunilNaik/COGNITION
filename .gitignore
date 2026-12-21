@@ -1,0 +1,55 @@
+# dependencies & builds
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+.vite/
+coverage/
+
+# local runtime data (never commit) — COGNITION stores user data outside the repo,
+# but guard against accidental local data directories anyway
+.cognition/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+backups/
+*.log
+logs/
+
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+owner.token
+
+# test artifacts
+test-results/
+playwright-report/
+blob-report/
+tests/e2e/.auth/
+artifacts/tmp/
+
+# vendored third-party skill text (reviewed locally, not redistributed)
+.vendor-skills/
+
+# packaging output
+apps/macos/build/
+*.app
+*.dmg
+
+# model weights
+*.gguf
+*.bin
+*.safetensors
+*.onnx
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp

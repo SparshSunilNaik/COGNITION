@@ -1,0 +1,31 @@
+{
+  "name": "cognition",
+  "private": true,
+  "version": "0.1.0",
+  "description": "COGNITION — a local-first, model-agnostic external cognitive architecture. Beyond the model.",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/server",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node apps/server/src/main.ts",
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build -w @cognition/web",
+    "typecheck": "tsc -p packages/contracts && tsc -p apps/server && tsc -p apps/web",
+    "test": "node --test --test-concurrency=1 \"apps/server/test/**/*.test.ts\"",
+    "test:real": "COGNITION_REAL_MODEL=1 node --test --test-concurrency=1 apps/server/test/real-model.test.ts",
+    "e2e": "playwright test",
+    "lab": "node apps/server/src/lab/cli.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@axe-core/playwright": "4.14.1",
+    "typescript": "7.1.2",
+    "@types/node": "26.6.12"
+  }
+}
