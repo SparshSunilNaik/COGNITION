@@ -116,5 +116,5 @@
   margin: var(--s-4) auto var(--s-6);
 }
 .immersion__dock .composer__frame {
-  --fill: rgba(21, 29, 43, 0.65);
+  --fill: #0e131d;
 }

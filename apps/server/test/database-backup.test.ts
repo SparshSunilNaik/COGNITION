@@ -270,3 +270,16 @@ describe('backup and restore', () => {
     }
   });
 });
+
+test('tx() nests safely inside a transaction it did not open, and leaves no residue', async () => {
+  const { openDatabase: open, tx: t } = await import('../src/db/database.ts');
+  const db = open(':memory:', 'workspace');
+  db.exec("INSERT INTO conversations (id, title, created_at, updated_at) VALUES ('a','a',0,0)");
+  db.exec('BEGIN');
+  t(db, () => db.exec("INSERT INTO conversations (id, title, created_at, updated_at) VALUES ('b','b',0,0)"));
+  db.exec('ROLLBACK');
+  assert.equal((db.prepare('SELECT COUNT(*) AS n FROM conversations').get() as { n: number }).n, 1);
+  t(db, () => db.exec("INSERT INTO conversations (id, title, created_at, updated_at) VALUES ('c','c',0,0)"));
+  assert.equal(db.isTransaction, false);
+  assert.equal((db.prepare('SELECT COUNT(*) AS n FROM conversations').get() as { n: number }).n, 2);
+});

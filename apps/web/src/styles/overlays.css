@@ -188,7 +188,7 @@
 }
 .palette__item--conv {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 36px;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 .palette__item[aria-current='true'] .palette__title::after {
   content: '  — current';
@@ -316,4 +316,26 @@
 }
 .toast__close:hover {
   color: var(--text-1);
+}
+
+.palette__delete-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--text-3);
+  font: inherit;
+}
+.palette__delete-btn:hover {
+  color: var(--fault);
+}
+.palette__foot .palette__confirm {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+  color: var(--text-2);
+}
+.palette__foot .palette__confirm > span {
+  margin-right: auto;
 }

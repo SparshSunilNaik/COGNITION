@@ -74,7 +74,11 @@ const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 function originLabel(m: MemoryDTO): string {
   if (m.origin === 'interpreted') return 'Interpreted by COGNITION';
-  return m.source === 'user' ? 'Stated by you' : 'Stated directly in the source';
+  return m.source === 'user' ? 'Stated by you' : 'Observed directly';
+}
+/** The server describes conflicts with raw subject keys (“user:favorite color”); show them as words. */
+function conflictText(detail: string): string {
+  return detail.replace(/^“user:([^”]+)”/, (_, k: string) => `Your ${k}`).replace(/^“([^”:]+):([^”]+)”/, (_, a: string, b: string) => `${a[0].toUpperCase()}${a.slice(1)}’s ${b}`);
 }
 function retentionLabel(m: MemoryDTO): string {
   if (m.retention === 'session') return 'Session — removed with its guest space';
@@ -525,7 +529,7 @@ function Conflicts({ version, onChanged, onSelect }: { version: number; onChange
           {shown.map((c) => (
             <li key={c.id} className="conflict">
               <div className="conflict__head">
-                <p className="conflict__detail">{c.detail}</p>
+                <p className="conflict__detail">{conflictText(c.detail)}</p>
                 <span className="readout">{relative(c.createdAt)}</span>
               </div>
               <div className="conflict__pair">
@@ -649,7 +653,7 @@ function RetrievalTest({ onSelect }: { onSelect: (id: string) => void }) {
                       <td className="num">{h.semantic == null ? '—' : num(h.semantic, 3)}</td>
                       <td className="num">{num(h.score, 3)}</td>
                       <td>{h.selected ? <span className="chip chip--ion">Selected</span> : <span className="chip">Left out</span>}</td>
-                      <td>{cap(h.reason)}</td>
+                      <td>{h.reason === 'selected' ? 'Relevant, active and within the memory budget' : cap(h.reason)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -705,9 +709,18 @@ export default function Memory() {
   };
   const pending = count('all', 'pending_review');
 
+  // A new filter or search starts a new selection: the first result, once it has loaded.
+  const filterKey = `${status}|${kind}|${q}`;
+  const lastFilter = useRef(filterKey);
   useEffect(() => {
-    if (pane === 'detail' && !sel && items.length) setSel(items[0].id);
-  }, [items, sel, pane]);
+    if (lastFilter.current !== filterKey) {
+      lastFilter.current = filterKey;
+      setSel(null);
+    }
+  }, [filterKey]);
+  useEffect(() => {
+    if (pane === 'detail' && !sel && !loading && items.length) setSel(items[0].id);
+  }, [items, sel, pane, loading]);
 
   const refresh = () => setVersion((v) => v + 1);
   const select = (id: string) => {
@@ -868,7 +881,7 @@ export default function Memory() {
             </ul>
             {!q && list.data && list.data.total > list.data.items.length && <p className="readout arch-more">Showing the {list.data.items.length} most recently updated of {list.data.total}. Search to find older memories.</p>}
           </div>
-          <div className="arch-split__detail" ref={detailRef}>
+          <div className="arch-split__detail" ref={detailRef} tabIndex={0} role="region" aria-label="Memory detail">
             {pane === 'create' ? (
               <CreateMemory
                 onCancel={() => setPane('detail')}

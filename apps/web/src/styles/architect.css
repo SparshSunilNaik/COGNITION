@@ -1170,3 +1170,244 @@
   line-height: 1.6;
   color: var(--text-1);
 }
+
+/* lab: tables, chart tooltip, live block */
+.table tbody th {
+  padding: var(--s-2) var(--s-3);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-small);
+  font-stretch: var(--wdth-ui);
+  font-weight: 550;
+  color: var(--text-1);
+  vertical-align: top;
+  white-space: normal;
+}
+.table tbody th .readout {
+  display: block;
+  font-weight: 500;
+  max-width: 44ch;
+}
+.lab-cfg-cell {
+  white-space: nowrap;
+}
+.lab-cfg-cell .cfg-key {
+  margin-right: 8px;
+}
+.legend .cfg-key {
+  margin-right: 2px;
+}
+.lab-caveat {
+  max-width: 88ch;
+  margin-top: var(--s-4);
+  padding-left: var(--s-3);
+  border-left: 2px solid var(--line-3);
+}
+.lab-foot {
+  margin-top: var(--s-2);
+  max-width: 100ch;
+}
+.matrix__cat {
+  display: block;
+}
+.lab-results-head {
+  margin: var(--s-5) 0 var(--s-2);
+  align-items: center;
+}
+.lab-results-head .arch-h4 {
+  margin: 0;
+}
+.lab-results td.wrap {
+  max-width: 36ch;
+}
+.lab-answer {
+  white-space: pre-wrap;
+  color: var(--text-2);
+}
+.lab-tasks-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-bottom: var(--s-2);
+}
+.lab-tasks-head legend {
+  float: left;
+  margin: 0;
+}
+.lab-tasks-head legend .readout {
+  margin-left: var(--s-2);
+}
+.task-group__name {
+  display: block;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--text-1);
+}
+.lab-live__title {
+  font-size: var(--fs-ui);
+  font-weight: 600;
+  color: var(--solar);
+}
+.chart-wrap {
+  position: relative;
+}
+.chart-tip {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  gap: 2px;
+  min-width: 160px;
+  padding: var(--s-2) var(--s-3);
+  transform: translate(-50%, calc(-100% - 10px));
+  background: var(--alloy-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  font-size: var(--fs-readout);
+  color: var(--text-2);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.chart-tip__head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-1);
+  font-weight: 600;
+}
+.tool-name {
+  display: block;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.tool-desc {
+  display: block;
+  margin-top: 4px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.mono-input {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.endpoint--ollama {
+  grid-template-columns: minmax(220px, 420px) auto;
+  justify-content: start;
+  border-top: 1px solid var(--line);
+}
+.endpoints-form {
+  max-width: 980px;
+}
+.arch-stamp {
+  align-self: center;
+}
+
+/* settings */
+.settings-page {
+  max-width: 920px;
+}
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  margin: 0 0 var(--s-6);
+}
+.toc .btn {
+  padding: 0 var(--s-2);
+}
+.plain-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.budget-grid {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+.architect .arch-section__head h2[id] {
+  scroll-margin-top: 72px;
+}
+
+/* round 2 refinements */
+a.btn {
+  color: var(--text-1);
+  text-decoration: none;
+}
+a.btn:hover {
+  color: var(--text-1);
+}
+.kv div {
+  align-content: start;
+}
+.arch-row__meta .mono {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.arch-split__detail .arch-empty {
+  padding: var(--s-1) 0 var(--s-2);
+}
+.conflict__pair {
+  max-width: 1040px;
+}
+.table td > .chip:first-child,
+.table td > .chip-row:first-child {
+  margin-top: -2px;
+}
+.models-table {
+  table-layout: fixed;
+}
+.models-table td {
+  overflow-wrap: anywhere;
+}
+.endpoints-intro .arch-h4 {
+  margin: var(--s-4) 0 var(--s-1);
+}
+.endpoints-intro .arch-note {
+  margin: 0;
+}
+.arch-path {
+  display: grid;
+  gap: 2px;
+  padding: var(--s-2) 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+}
+.unit-input {
+  grid-template-columns: minmax(0, 1fr) 52px;
+}
+.toc {
+  margin-left: calc(-1 * var(--s-2));
+}
+.table tbody tr:hover th {
+  background: rgba(124, 175, 255, 0.035);
+}
+.matrix {
+  max-width: 980px;
+}
+.lab-results td:first-child .mono {
+  white-space: nowrap;
+}
+.chart-tip--below {
+  transform: translate(-50%, 12px);
+}
+.lab-run > .arch-detail__actions {
+  margin-top: 0;
+}
+.endpoint {
+  align-items: start;
+}
+.endpoint__switch {
+  margin-top: 26px;
+}
+.endpoint--ollama .endpoint__switch {
+  margin-top: 26px;
+}
+.table .lab-cfg-cell {
+  white-space: nowrap;
+}
+.lab-charts > .chart-block:first-child {
+  max-width: 560px;
+}

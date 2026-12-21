@@ -56,7 +56,7 @@ interface VerifyResult {
 const RISK: Record<ToolDTO['risk'], { label: string; chip: string }> = {
   read: { label: 'Reads only', chip: '' },
   write: { label: 'Changes data', chip: 'chip--caution' },
-  external: { label: 'Reaches outside', chip: 'chip--caution' },
+  external: { label: 'External system', chip: 'chip--caution' },
 };
 
 const toast = (kind: 'success' | 'error' | 'info', text: string) => useStore.getState().toast(kind, text);
@@ -124,7 +124,7 @@ function Registry() {
                   <td>
                     <span className={`chip ${RISK[t.risk].chip}`}>{RISK[t.risk].label}</span>
                   </td>
-                  <td>{t.approval === 'always' ? <span className="chip chip--solar">Always asks</span> : <span className="readout">Never asks</span>}</td>
+                  <td>{t.approval === 'always' ? <span className="chip chip--solar">Always asks</span> : <span className="chip">Never asks</span>}</td>
                   <td className="wrap">{t.available ? 'Available' : <span className="readout">{t.unavailableReason ?? 'Unavailable'}</span>}</td>
                   <td>
                     <Switch checked={t.enabled} disabled={pending === t.name} labelledBy={`tool-${t.name}`} onChange={(v) => void toggle(t, v)} />
@@ -485,7 +485,7 @@ function Procedures() {
               </li>
             ))}
           </ul>
-          <div className="arch-split__detail">{current ? <ProcedureDetail p={current} onChanged={() => void reload()} /> : <Empty>Select a procedure.</Empty>}</div>
+          <div className="arch-split__detail" tabIndex={0} role="region" aria-label="Procedure detail">{current ? <ProcedureDetail p={current} onChanged={() => void reload()} /> : <Empty>Select a procedure.</Empty>}</div>
         </div>
       )}
     </Section>

@@ -11,9 +11,8 @@ function Plain({ text }: { text: string }) {
   return <div className="md md--plain">{text}</div>;
 }
 
-/** Live cognitive trace — every state change corresponds to a real kernel event. */
-function Trace({ live }: { live: LiveCycle }) {
-  const running = live.status === 'running' || live.status === 'awaiting_approval';
+/** Plain-language description of what the cycle is doing right now, derived only from real events. */
+export function traceStatus(live: LiveCycle): string {
   let status = '';
   const activeTool = live.tools.find((t) => t.ok === undefined);
   if (live.status === 'awaiting_approval') status = 'Waiting for your approval';
@@ -24,6 +23,13 @@ function Trace({ live }: { live: LiveCycle }) {
   else if (live.phases.memory === 'active') status = 'Searching memory';
   else if (live.phases.act === 'active') status = 'Acting on the plan';
   else status = 'Preparing';
+  return status;
+}
+
+/** Live cognitive trace — every state change corresponds to a real kernel event. */
+function Trace({ live }: { live: LiveCycle }) {
+  const running = live.status === 'running' || live.status === 'awaiting_approval';
+  const status = traceStatus(live);
   return (
     <div className="trace" data-running={running || undefined}>
       <ol className="trace__phases" aria-label="Cognitive cycle">
@@ -45,7 +51,7 @@ function Trace({ live }: { live: LiveCycle }) {
   );
 }
 
-function ApprovalCard({ live }: { live: LiveCycle }) {
+export function ApprovalCard({ live }: { live: LiveCycle }) {
   const a = live.approval!;
   const decide = useStore((s) => s.decideApproval);
   const approveRef = useRef<HTMLButtonElement>(null);

@@ -54,11 +54,18 @@ export function HistoryPalette() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [activeId, principal],
   );
-  const needle = q.trim().toLowerCase();
-  const convs = conversations.filter((c) => !needle || c.title.toLowerCase().includes(needle) || c.preview.toLowerCase().includes(needle));
-  const cmds = commands.filter((c) => !needle || c.label.toLowerCase().includes(needle));
-  const items: { kind: 'cmd' | 'conv'; id: string; run: () => void }[] = [...cmds.map((c) => ({ kind: 'cmd' as const, id: c.id, run: c.run })), ...convs.map((c) => ({ kind: 'conv' as const, id: c.id, run: () => go(`#/c/${c.id}`) }))];
+  // Results are a pure function of the query, so key handlers can recompute them from the live input
+  // value and never act on a stale render (fast typists press Enter before React re-renders).
+  const compute = (query: string) => {
+    const needle = query.trim().toLowerCase();
+    const convs = conversations.filter((c) => !needle || c.title.toLowerCase().includes(needle) || c.preview.toLowerCase().includes(needle));
+    const cmds = commands.filter((c) => !needle || c.label.toLowerCase().includes(needle));
+    const items: { kind: 'cmd' | 'conv'; id: string; run: () => void }[] = [...cmds.map((c) => ({ kind: 'cmd' as const, id: c.id, run: c.run })), ...convs.map((c) => ({ kind: 'conv' as const, id: c.id, run: () => go(`#/c/${c.id}`) }))];
+    return { convs, cmds, items };
+  };
+  const { convs, cmds, items } = compute(q);
   const clamped = Math.min(sel, Math.max(0, items.length - 1));
+  const selectedConv = items[clamped]?.kind === 'conv' ? conversations.find((c) => c.id === items[clamped].id) : undefined;
 
   return (
     <Dialog open={open} onClose={close} title="Conversations and commands" placement="top" width={640} hideTitle>
@@ -87,7 +94,13 @@ export function HistoryPalette() {
                 setSel((s) => Math.max(0, s - 1));
               } else if (e.key === 'Enter') {
                 e.preventDefault();
-                items[clamped]?.run();
+                const live = compute(e.currentTarget.value).items;
+                const target = e.currentTarget.value === q ? live[clamped] : live[0];
+                if (selectedConv && confirm === selectedConv.id) void deleteConversation(selectedConv.id).then(() => setConfirm(null));
+                else target?.run();
+              } else if (e.key === 'Backspace' && (e.metaKey || e.ctrlKey) && selectedConv) {
+                e.preventDefault();
+                setConfirm(selectedConv.id);
               }
             }}
           />
@@ -118,41 +131,56 @@ export function HistoryPalette() {
           {convs.map((c) => {
             const idx = items.findIndex((i) => i.id === c.id);
             return (
-              <li key={c.id} id={`pal-${c.id}`} role="option" aria-selected={idx === clamped} aria-current={c.id === activeId ? 'true' : undefined} className="palette__item palette__item--conv" onMouseEnter={() => setSel(idx)}>
-                <button className="palette__conv" onClick={() => go(`#/c/${c.id}`)} tabIndex={-1}>
+              <li
+                key={c.id}
+                id={`pal-${c.id}`}
+                role="option"
+                aria-selected={idx === clamped}
+                aria-current={c.id === activeId ? 'true' : undefined}
+                className="palette__item palette__item--conv"
+                onMouseEnter={() => setSel(idx)}
+                onClick={() => go(`#/c/${c.id}`)}
+              >
+                <span className="palette__conv">
                   <span className="palette__title">{c.title}</span>
                   <span className="palette__preview">{c.preview || 'Empty'}</span>
-                </button>
+                </span>
                 <span className="readout palette__time">{relative(c.updatedAt)}</span>
-                {confirm === c.id ? (
-                  <span className="palette__confirm">
-                    <button className="btn btn--danger btn--small" onClick={() => void deleteConversation(c.id).then(() => setConfirm(null))}>
-                      Delete
-                    </button>
-                    <button className="btn btn--quiet btn--small" onClick={() => setConfirm(null)}>
-                      Keep
-                    </button>
-                  </span>
-                ) : (
-                  <button className="icon-btn palette__delete" aria-label={`Delete “${c.title}”`} onClick={() => setConfirm(c.id)}>
-                    <IconTrash />
-                  </button>
-                )}
               </li>
             );
           })}
         </ul>
         <footer className="palette__foot readout">
-          <span>
-            <kbd>↑</kbd>
-            <kbd>↓</kbd> move
-          </span>
-          <span>
-            <kbd>↵</kbd> open
-          </span>
-          <span>
-            <kbd>Esc</kbd> close
-          </span>
+          {selectedConv && confirm === selectedConv.id ? (
+            <span className="palette__confirm" role="group" aria-label="Confirm deletion">
+              <span>Delete “{selectedConv.title}”? This can’t be undone.</span>
+              <button className="btn btn--danger btn--small" onClick={() => void deleteConversation(selectedConv.id).then(() => setConfirm(null))}>
+                Delete conversation
+              </button>
+              <button className="btn btn--quiet btn--small" onClick={() => setConfirm(null)}>
+                Keep
+              </button>
+            </span>
+          ) : (
+            <>
+              <span>
+                <kbd>↑</kbd>
+                <kbd>↓</kbd> move
+              </span>
+              <span>
+                <kbd>↵</kbd> open
+              </span>
+              <span>
+                <kbd>Esc</kbd> close
+              </span>
+              {selectedConv && (
+                <button className="palette__delete-btn" onClick={() => setConfirm(selectedConv.id)}>
+                  <IconTrash width={14} height={14} /> Delete selected <kbd>{modKey}</kbd>
+                  <kbd>⌫</kbd>
+                </button>
+              )}
+            </>
+          )}
         </footer>
       </div>
     </Dialog>

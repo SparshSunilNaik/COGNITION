@@ -95,8 +95,21 @@ test.describe('Accessibility — automated axe audits (WCAG 2.1 A/AA)', () => {
 
   test('keyboard: skip link, tab order reaches the composer and send button', async ({ page }) => {
     await signIn(page);
-    await page.keyboard.press('Tab');
-    await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+    await page.goto('/#/architect');
+    await page.locator('.arch-section').first().waitFor();
+    // The skip link is the first tabbable element in document order…
+    const first = await page.evaluate(() => {
+      const el = [...document.querySelectorAll<HTMLElement>('a[href], button, input, textarea, select, [tabindex]')].find((e) => e.tabIndex >= 0 && !e.hasAttribute('disabled'));
+      return el?.textContent;
+    });
+    expect(first).toBe('Skip to content');
+    // …it becomes visible when focused, and activating it moves focus to the main content.
+    const skip = page.getByRole('link', { name: 'Skip to content' });
+    await skip.focus();
+    expect(await skip.evaluate((e) => e.getBoundingClientRect().top >= 0)).toBe(true);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#main')).toBeFocused();
+    await page.goto('/#/');
     await page.getByRole('textbox', { name: 'Message COGNITION' }).fill('x');
     await page.getByRole('textbox', { name: 'Message COGNITION' }).focus();
     for (let i = 0; i < 6; i++) await page.keyboard.press('Tab');

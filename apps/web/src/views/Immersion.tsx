@@ -3,6 +3,7 @@ import { useStore } from '../lib/store';
 import { onVoiceLevel } from '../lib/voice';
 import { Composer } from '../components/Composer';
 import { Wordmark } from '../components/Wordmark';
+import { ApprovalCard, traceStatus } from '../components/Thread';
 import { PHASES } from '../lib/store';
 
 const Markdown = lazy(() => import('../components/Markdown'));
@@ -88,12 +89,13 @@ export function Immersion() {
                   ))}
                 </ol>
               )}
+              {l?.approval && <ApprovalCard live={l} />}
               {m.content ? (
                 <Suspense fallback={<div className="md">{m.content}</div>}>
                   <Markdown text={m.content} />
                 </Suspense>
               ) : running ? (
-                <p className="immersion__wait readout">{l?.reasoningTokens ? `Reasoning — ${l.reasoningTokens} tokens` : 'Thinking'}</p>
+                <p className="immersion__wait readout" aria-live="polite">{l ? traceStatus(l) : ''}</p>
               ) : null}
               {m.meta.error && <p className="turn__error">{m.meta.error.message}</p>}
             </div>

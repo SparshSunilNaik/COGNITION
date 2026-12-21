@@ -196,7 +196,7 @@ export default function Cycles() {
           ))}
         </ul>
       </Section>
-      <div className="arch-split__detail">{sel ? <Detail id={sel} /> : <Empty>Select a cycle to inspect it.</Empty>}</div>
+      <div className="arch-split__detail" tabIndex={0} role="region" aria-label="Cycle detail">{sel ? <Detail id={sel} /> : <Empty>Select a cycle to inspect it.</Empty>}</div>
     </div>
   );
 }

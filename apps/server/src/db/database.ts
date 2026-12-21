@@ -61,7 +61,9 @@ export function migrate(db: DB, migrations: Migration[]): void {
  * their own work while the outer transaction decides the final outcome.
  */
 export function tx<T>(db: DB, fn: () => T): T {
-  const depth = txDepth.get(db) ?? 0;
+  // A transaction opened outside tx() is treated as an outer level, so we nest with a savepoint.
+  const prev = txDepth.get(db) ?? 0;
+  const depth = prev || (db.isTransaction ? 1 : 0);
   const sp = `sp_${depth}`;
   db.exec(depth === 0 ? 'BEGIN IMMEDIATE' : `SAVEPOINT ${sp}`);
   txDepth.set(db, depth + 1);
@@ -74,7 +76,7 @@ export function tx<T>(db: DB, fn: () => T): T {
     db.exec(depth === 0 ? 'ROLLBACK' : `ROLLBACK TO ${sp}; RELEASE ${sp}`);
     throw err;
   } finally {
-    txDepth.set(db, depth);
+    txDepth.set(db, prev);
   }
 }
 

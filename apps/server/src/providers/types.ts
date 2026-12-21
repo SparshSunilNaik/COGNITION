@@ -76,15 +76,15 @@ export class ProviderError extends Error {
 export function describeProviderError(e: ProviderError, providerLabel: string, model: string): string {
   switch (e.code) {
     case 'unreachable':
-      return `${providerLabel} isn't reachable. Start it (for Ollama: open the Ollama app or run \`ollama serve\`) and try again.`;
+      return `${providerLabel} isn’t reachable. Start it (for Ollama: open the Ollama app or run \`ollama serve\`) and try again.`;
     case 'model_not_found':
-      return `The model “${model}” isn't installed in ${providerLabel}. Choose another model, or install it (for Ollama: \`ollama pull ${model}\`).`;
+      return `The model “${model}” isn’t installed in ${providerLabel}. Choose another model, or install it (for Ollama: \`ollama pull ${model}\`).`;
     case 'timeout':
       return `${providerLabel} stopped responding before the deadline. The model may still be loading — try again in a moment.`;
     case 'cancelled':
       return 'Stopped.';
     case 'bad_response':
-      return `${providerLabel} returned a response COGNITION couldn't read.`;
+      return `${providerLabel} returned a response COGNITION couldn’t read.`;
     default:
       return `${providerLabel} returned an error: ${e.message}`;
   }

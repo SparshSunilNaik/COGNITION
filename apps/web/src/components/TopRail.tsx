@@ -43,11 +43,11 @@ export function TopRail() {
             Guest session
           </button>
         )}
-        <button className="rail__btn" onClick={() => setOverlay('history')} aria-label={`Conversations and commands (${modKey} K)`} title={`Conversations (${modKey}K)`}>
+        <button className="rail__btn" onClick={() => setOverlay('history')} aria-keyshortcuts="Meta+K Control+K" title={`Conversations and commands (${modKey}K)`}>
           <IconHistory />
           <span className="rail__btn-label">Conversations</span>
-          <kbd>{modKey}</kbd>
-          <kbd>K</kbd>
+          <kbd aria-hidden="true">{modKey}</kbd>
+          <kbd aria-hidden="true">K</kbd>
         </button>
         {principal === 'owner' && (
           <button className="icon-btn" onClick={() => setOverlay('guest-enter')} aria-label="Start a guest session" title="Guest session">

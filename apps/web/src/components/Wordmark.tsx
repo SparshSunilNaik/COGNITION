@@ -63,7 +63,9 @@ const OPTICAL: Record<WordmarkSize, { stroke: number; gap: number }> = {
   hero: { stroke: 7.5, gap: 32 },
 };
 
-export const Wordmark = memo(function Wordmark({ size = 'rail', className, title = 'COGNITION', lit = true }: { size?: WordmarkSize; className?: string; title?: string; lit?: boolean }) {
+export const Wordmark = memo(function Wordmark({ size = 'rail', className, title = 'COGNITION', lit: litProp }: { size?: WordmarkSize; className?: string; title?: string; lit?: boolean }) {
+  // The Solar accent is specified for display sizes only; at interface sizes it reads as a glitch.
+  const lit = litProp ?? (size === 'display' || size === 'hero');
   const { stroke, gap } = OPTICAL[size];
   const key = `${stroke}:${gap}`;
   let g = cache.get(key);

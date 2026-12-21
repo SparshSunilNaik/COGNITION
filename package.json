@@ -2,7 +2,7 @@
   "name": "cognition",
   "private": true,
   "version": "0.1.0",
-  "description": "COGNITION — a local-first, model-agnostic external cognitive architecture. Beyond the model.",
+  "description": "COGNITION \u2014 a local-first, model-agnostic external cognitive architecture. Beyond the model.",
   "type": "module",
   "workspaces": [
     "packages/*",
@@ -19,8 +19,9 @@
     "typecheck": "tsc -p packages/contracts && tsc -p apps/server && tsc -p apps/web",
     "test": "node --test --test-concurrency=1 \"apps/server/test/**/*.test.ts\"",
     "test:real": "COGNITION_REAL_MODEL=1 node --test --test-concurrency=1 apps/server/test/real-model.test.ts",
-    "e2e": "playwright test",
-    "lab": "node apps/server/src/lab/cli.ts"
+    "e2e": "playwright test --project=chromium",
+    "lab": "node apps/server/src/lab/cli.ts",
+    "e2e:webkit": "playwright test --project=webkit"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
@@ -28,5 +29,8 @@
     "@types/node": "26.6.12",
     "esbuild": "^0.28.2",
     "typescript": "7.1.2"
+  },
+  "overrides": {
+    "katex": "0.19.1"
   }
 }

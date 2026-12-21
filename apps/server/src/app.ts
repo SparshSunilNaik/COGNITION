@@ -37,6 +37,8 @@ import { ApprovalBroker, ToolGateway, ToolRegistry, approvalToDTO } from './tool
 import { CognitionError, HttpError, type Logger, createLogger, now, safeJson } from './util.ts';
 import { type Workspace, WorkspaceManager } from './workspace.ts';
 
+const LOOP_RESOLUTION_MS = 10;
+
 export class App {
   readonly config: AppConfig;
   readonly logger: Logger;
@@ -54,7 +56,7 @@ export class App {
   readonly estimator = new TokenEstimator();
   private router = new Router();
   private startedAt = Date.now();
-  private loopDelay = monitorEventLoopDelay({ resolution: 20 });
+  private loopDelay = monitorEventLoopDelay({ resolution: LOOP_RESOLUTION_MS });
   private compressing = new Set<string>();
   private maintenance: NodeJS.Timeout;
   private allowedHosts: Set<string>;
@@ -111,8 +113,9 @@ export class App {
 
   /** Per-workspace services exposed to tools. Guests and laboratory workspaces get no owner facilities. */
   servicesFor(ws: Workspace): Record<string, unknown> {
-    if (ws.kind === 'guest' || ws.id.startsWith('lab_')) return {};
-    return { filesRoot: ws.filesRoot, brain: this.brain };
+    const scoped = { memory: ws.memory, retriever: ws.retriever };
+    if (ws.kind === 'guest' || ws.id.startsWith('lab_')) return scoped;
+    return { ...scoped, filesRoot: ws.filesRoot, brain: this.brain };
   }
 
   private scheduleCompression(ws: Workspace, conversationId: string, providerId: string, model: string) {
@@ -511,8 +514,12 @@ export class App {
       const kind = c.url.searchParams.get('kind') as 'episodic' | 'semantic' | null;
       const status = (c.url.searchParams.get('status') ?? undefined) as 'active' | 'pending_review' | 'superseded' | 'rejected' | 'all' | undefined;
       if (q) {
-        const res = await ws.retriever.search(q, { limit: 30, includePending: true });
-        return { items: res.candidates.map((x) => ({ ...x.memory, score: x.fused, lexical: x.lexicalScore, semantic: x.semanticScore })), total: res.candidates.length, mode: res.mode, degraded: res.degraded, ms: res.ms };
+        const res = await ws.retriever.search(q, { limit: 50, includePending: true });
+        const items = res.candidates
+          .filter((x) => (!kind || x.memory.kind === kind) && (!status || status === 'all' || x.memory.status === status))
+          .slice(0, 30)
+          .map((x) => ({ ...x.memory, score: x.fused, lexical: x.lexicalScore, semantic: x.semanticScore }));
+        return { items, total: items.length, mode: res.mode, degraded: res.degraded, ms: res.ms };
       }
       return { ...ws.memory.list({ kind: kind ?? undefined, status, limit: Number(c.url.searchParams.get('limit') ?? 100), offset: Number(c.url.searchParams.get('offset') ?? 0) }), counts: ws.memory.counts() };
     });
@@ -713,7 +720,11 @@ export class App {
       if (!p || p.status !== 'running') setTimeout(() => sse.close(), 50);
     });
     r.post('/api/lab/runs/:id/cancel', owner, (c) => ({ cancelled: this.lab.cancel(c.params.id) }));
-    r.delete('/api/lab/runs/:id', owner, (c) => ({ deleted: this.lab.deleteRun(c.params.id) }));
+    r.delete('/api/lab/runs/:id', owner, (c) => {
+      if (this.lab.isRunning(c.params.id)) throw new HttpError(409, 'run_in_progress', 'Cancel the run before deleting it');
+      if (!this.lab.deleteRun(c.params.id)) throw new HttpError(404, 'not_found', 'Run not found');
+      return { deleted: true };
+    });
 
     // ── diagnostics, backups, integrations ──
     r.get('/api/diagnostics', owner, async () => {
@@ -735,7 +746,12 @@ export class App {
         home: this.config.home,
         memory: { rss: mem.rss, heapUsed: mem.heapUsed, heapTotal: mem.heapTotal, external: mem.external },
         cpu: process.cpuUsage(),
-        eventLoopDelayMs: { p50: this.loopDelay.percentile(50) / 1e6, p99: this.loopDelay.percentile(99) / 1e6, max: this.loopDelay.max / 1e6 },
+        // The histogram includes the sampling interval itself; subtract it to report actual blocking delay.
+        eventLoopDelayMs: {
+          p50: Math.max(0, this.loopDelay.percentile(50) / 1e6 - LOOP_RESOLUTION_MS),
+          p99: Math.max(0, this.loopDelay.percentile(99) / 1e6 - LOOP_RESOLUTION_MS),
+          max: Math.max(0, this.loopDelay.max / 1e6 - LOOP_RESOLUTION_MS),
+        },
         storage: { system: size(path.join(this.config.home, 'system.db')), owner: size(ws.file), guests: this.workspaces.loadedGuests().length },
         integrity: { system: integrityCheck(this.systemDb), owner: integrityCheck(ws.db) },
         liveCycles: this.kernel.liveCount(),

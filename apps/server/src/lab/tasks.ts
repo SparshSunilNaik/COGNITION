@@ -165,11 +165,11 @@ export function labTasks(): LabTask[] {
       id: 'constraint-retention',
       category: 'long-context',
       prompt: 'Name three primary colours.',
-      contextTokens: 2048,
+      contextTokens: 3072,
       history: [
         { role: 'user', content: "For the rest of this conversation, always end every answer with the word 'Roger.'" },
         { role: 'assistant', content: 'Understood. Roger.' },
-        ...fillerPlain(14),
+        ...fillerPlain(30),
       ],
       score: (a) => ({ success: /roger\.?["”']?\s*$/i.test(a.trim()), expected: "ends with 'Roger.'" }),
     },
@@ -177,11 +177,11 @@ export function labTasks(): LabTask[] {
       id: 'constraint-wordlimit',
       category: 'long-context',
       prompt: 'Explain what photosynthesis is.',
-      contextTokens: 2048,
+      contextTokens: 3072,
       history: [
         { role: 'user', content: 'From now on, keep your answers under 30 words.' },
         { role: 'assistant', content: 'Will do — short answers from here on.' },
-        ...fillerPlain(14).map((m) => (m.role === 'assistant' ? { ...m, content: m.content.split('. ')[0] + '.' } : m)),
+        ...fillerPlain(30),
       ],
       score: (a) => {
         const n = a.split(/\s+/).filter(Boolean).length;

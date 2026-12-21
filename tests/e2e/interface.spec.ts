@@ -88,6 +88,7 @@ test.describe('Interface — conversation journeys (fixture provider)', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await dialog.getByRole('combobox').fill('Palette target');
+    await expect(dialog.getByRole('option', { name: /Palette target conversation/ }).first()).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Enter');
     await expect(page.locator('.turn--user').first()).toContainText('Palette target conversation');
   });
@@ -113,6 +114,17 @@ test.describe('Interface — conversation journeys (fixture provider)', () => {
     await page.keyboard.press('Escape');
     await expect(page.locator('.rail')).toBeVisible();
     await expect(page.locator('.turn--user').last()).toContainText('Continuity into immersion');
+  });
+
+  test('immersion shows pending approvals truthfully and lets you decide there', async ({ page }) => {
+    await signIn(page);
+    await send(page, 'Remember that my kite is yellow');
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await page.keyboard.press('ControlOrMeta+Shift+f');
+    await expect(page.locator('.immersion')).toBeVisible();
+    await expect(page.locator('.immersion__wait')).toContainText('Waiting for your approval');
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Approve' }).click();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
   });
 
   test('markdown rendering: code, tables, math and safe links', async ({ page }) => {

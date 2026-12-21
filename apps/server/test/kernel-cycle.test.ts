@@ -348,7 +348,7 @@ describe('provider errors', () => {
     const { cycleId, events, assistantMessage } = await o.run(conv, 'hi [[fixture:unreachable]]');
     const failed = ofType(events, 'cycle.failed')[0];
     assert.equal(failed.error.code, 'provider_unreachable');
-    assert.match(failed.error.message, /isn't reachable/);
+    assert.match(failed.error.message, /isn[’']t reachable/);
     assert.doesNotMatch(failed.error.message, /\bat \S+:\d+|Error:/);
     const msg = h.app.workspaces.owner().getMessage(assistantMessage.id)!;
     assert.equal(msg.status, 'error');
@@ -369,7 +369,7 @@ describe('provider errors', () => {
     const { events } = await o.run(conv, 'hello', { model: 'no-such-model' });
     const failed = ofType(events, 'cycle.failed')[0];
     assert.equal(failed.error.code, 'provider_model_not_found');
-    assert.match(failed.error.message, /“no-such-model” isn't installed/);
+    assert.match(failed.error.message, /“no-such-model” isn[’']t installed/);
     const conv2 = await o.conversation();
     const r = await o.post(`/api/conversations/${conv2}/messages`, { content: 'hello', provider: 'nope' });
     assert.equal(r.status, 400);

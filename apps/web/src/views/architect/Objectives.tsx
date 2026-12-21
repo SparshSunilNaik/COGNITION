@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { ObjectiveDTO, PlanStepDTO } from '@cognition/contracts';
 import { post } from '../../lib/api';
 import { useStore } from '../../lib/store';
@@ -131,7 +131,7 @@ function Detail({ o, onChanged }: { o: ObjectiveDTO; onChanged: () => void }) {
           ['Created', dateTime(o.createdAt)],
           ['Updated', dateTime(o.updatedAt)],
           ['Started by cycle', o.cycleId ? <span className="mono">{o.cycleId}</span> : 'None'],
-          ['Parent objective', o.parentId ? <span className="mono">{o.parentId}</span> : 'None'],
+          ...(o.parentId ? ([['Parent objective', <span className="mono">{o.parentId}</span>]] as [string, ReactNode][]) : []),
         ]}
       />
       <h4 className="arch-h4">Constraints</h4>
@@ -204,7 +204,7 @@ export default function Objectives() {
           })}
         </ul>
       </Section>
-      <div className="arch-split__detail">{current ? <Detail o={current} onChanged={() => void reload()} /> : <Empty>Select an objective to see its steps.</Empty>}</div>
+      <div className="arch-split__detail" tabIndex={0} role="region" aria-label="Objective detail">{current ? <Detail o={current} onChanged={() => void reload()} /> : <Empty>Select an objective to see its steps.</Empty>}</div>
     </div>
   );
 }

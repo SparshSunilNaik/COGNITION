@@ -71,6 +71,10 @@ export class Lab {
     return labTasks().map((t) => ({ id: t.id, category: t.category, prompt: t.prompt, memories: t.memories?.length ?? 0, historyMessages: t.history?.length ?? 0, contextTokens: t.contextTokens ?? null }));
   }
 
+  isRunning(id: string): boolean {
+    return this.running.has(id);
+  }
+
   isBusy(): boolean {
     return this.running.size > 0;
   }
