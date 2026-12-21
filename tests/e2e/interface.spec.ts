@@ -93,6 +93,25 @@ test.describe('Interface — conversation journeys (fixture provider)', () => {
     await expect(page.locator('.turn--user').first()).toContainText('Palette target conversation');
   });
 
+  test('navigating home while a send is in flight keeps URL and screen in sync', async ({ page }) => {
+    await signIn(page);
+    const box = page.getByRole('textbox', { name: 'Message COGNITION' }).first();
+    await box.fill('Race condition probe');
+    await box.press('Enter');
+    await page.evaluate(() => {
+      location.hash = '#/';
+    });
+    await page.waitForTimeout(1500);
+    const hash = await page.evaluate(() => location.hash);
+    const onWelcome = await page.locator('.welcome').count();
+    expect(onWelcome === 1 ? hash === '#/' || hash === '' : hash.startsWith('#/c/')).toBe(true);
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.getByRole('dialog').getByRole('combobox').fill('Race condition probe');
+    await expect(page.getByRole('dialog').getByRole('option', { name: /Race condition probe/ }).first()).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.turn--user').first()).toContainText('Race condition probe');
+  });
+
   test('model picker shows provider state and selection', async ({ page }) => {
     await signIn(page);
     await page.locator('.model-picker__btn').first().click();

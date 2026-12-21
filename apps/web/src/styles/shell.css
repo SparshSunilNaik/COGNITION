@@ -261,6 +261,13 @@
 .starter__note {
   color: var(--text-3);
 }
+.starter:disabled {
+  color: var(--text-4);
+  border-left-color: var(--line);
+}
+.starter:disabled .starter__note {
+  color: var(--text-4);
+}
 
 @keyframes mark-reveal {
   from {

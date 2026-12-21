@@ -36,7 +36,9 @@ export function HistoryPalette() {
 
   const close = () => setOverlay(null);
   const go = (hash: string) => {
-    location.hash = hash;
+    // Re-route even when the hash is unchanged (assigning the same hash fires no hashchange).
+    if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange'));
+    else location.hash = hash;
     close();
   };
   const commands: Command[] = useMemo(

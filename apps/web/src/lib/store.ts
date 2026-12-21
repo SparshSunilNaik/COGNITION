@@ -362,7 +362,9 @@ export const useStore = create<State & Actions>((set, getState) => ({
         const conv = await post<ConversationDTO>('/api/conversations', sel ? { provider: sel.provider, model: sel.model } : {});
         convId = conv.id;
         set({ activeId: conv.id, messages: [] });
-        if (getState().mode !== 'immersion') history.replaceState(null, '', `#/c/${conv.id}`);
+        // Only adopt the new conversation's URL if the user is still on the new-conversation route;
+        // otherwise URL and screen could diverge if they navigated while this request was in flight.
+        if (getState().mode !== 'immersion' && (location.hash === '' || location.hash === '#/' || location.hash === '#')) history.replaceState(null, '', `#/c/${conv.id}`);
       }
       const r = await api<{ cycleId: string; userMessage: MessageDTO; assistantMessage: MessageDTO }>(`/api/conversations/${convId}/messages`, {
         method: 'POST',

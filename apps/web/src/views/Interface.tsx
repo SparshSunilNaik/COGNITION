@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useStore } from '../lib/store';
 import { Composer } from '../components/Composer';
 import { Thread } from '../components/Thread';
@@ -14,13 +15,20 @@ function Presence() {
   const providers = useStore((s) => s.providers);
   const modelsLoaded = useStore((s) => s.modelsLoaded);
   const principal = useStore((s) => s.session?.principal);
-  if (!modelsLoaded) return <p className="welcome__presence">Checking for local models…</p>;
   const p = selection ? providers.find((x) => x.id === selection.provider) : undefined;
+  const connected = !!p?.ok;
+  // While nothing is connected there is no event to wait for, so re-check gently until a model appears.
+  useEffect(() => {
+    if (!modelsLoaded || connected) return;
+    const t = setInterval(() => void useStore.getState().loadModels(true), 8000);
+    return () => clearInterval(t);
+  }, [modelsLoaded, connected]);
+  if (!modelsLoaded) return <p className="welcome__presence">Checking for local models…</p>;
   if (!p || !p.ok) {
     const ollama = providers.find((x) => x.kind === 'ollama');
     return (
       <p className="welcome__presence welcome__presence--setup" role="status">
-        {ollama && !ollama.ok ? 'Ollama isn’t running. Open the Ollama app, then check again from the model menu.' : 'No language model is connected yet. Choose one from the model menu below.'}
+        {ollama && !ollama.ok ? 'Ollama isn’t running. Open the Ollama app — COGNITION connects as soon as it’s available.' : 'No language model is connected yet. Choose one from the model menu below.'}
       </p>
     );
   }
@@ -42,6 +50,7 @@ export function Interface() {
   const activeId = useStore((s) => s.activeId);
   const loading = useStore((s) => s.loadingConversation);
   const send = useStore((s) => s.send);
+  const ready = useStore((s) => !!s.selection && !!s.providers.find((p) => p.id === s.selection!.provider)?.ok);
   const empty = !activeId && messages.length === 0;
 
   if (empty) {
@@ -58,7 +67,7 @@ export function Interface() {
           <ul className="starters" aria-label="Try">
             {STARTERS.map((s) => (
               <li key={s.label}>
-                <button className="starter" onClick={() => void send(s.label, [])}>
+                <button className="starter" disabled={!ready} onClick={() => void send(s.label, [])}>
                   <span className="starter__text">{s.label}</span>
                   <span className="starter__note readout">{s.note}</span>
                 </button>

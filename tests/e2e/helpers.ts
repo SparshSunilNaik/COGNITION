@@ -42,6 +42,15 @@ export async function send(page: Page, text: string) {
   await box.press('Enter');
 }
 
+/** Waits until the latest response has fully finished (not merely until a stop button is absent). */
 export async function waitIdle(page: Page) {
-  await page.locator('.composer__send--stop').waitFor({ state: 'detached', timeout: 30_000 });
+  await page.waitForFunction(
+    () => {
+      const turns = document.querySelectorAll('.turn--assistant');
+      const last = turns[turns.length - 1];
+      return !!last && last.getAttribute('data-status') !== 'streaming' && !document.querySelector('.composer__send--stop');
+    },
+    null,
+    { timeout: 30_000, polling: 50 },
+  );
 }
