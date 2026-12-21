@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>COGNITION wordmark explorations</title>
+<style>
+@font-face{font-family:"Archivo";src:url("../../node_modules/@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2") format("woff2-variations");font-weight:100 900;font-stretch:62% 125%;}
+:root{--void:#080B12;--alloy:#151D2B;--solar:#FF6542;--ion:#7CAFFF;--frost:#EDF0F7;--muted:#8D98AD;}
+*{box-sizing:border-box;margin:0}
+body{background:var(--void);color:var(--frost);font-family:Archivo,system-ui;padding:40px 64px;}
+section{display:grid;grid-template-columns:120px 1fr 260px;align-items:center;gap:32px;padding:34px 0;border-bottom:1px solid rgba(124,175,255,.12)}
+.tag{font-stretch:75%;font-size:13px;color:var(--muted);line-height:1.4}
+.tag b{display:block;color:var(--frost);font-weight:600;font-size:15px}
+.nav{display:flex;align-items:center;gap:18px;height:56px;padding:0 18px;background:#0B101A;border:1px solid rgba(124,175,255,.12)}
+.nav span{font-size:13px;color:var(--muted);font-stretch:85%}
+/* A — split horizon */
+.a{position:relative;font-stretch:125%;font-weight:260;letter-spacing:.26em;line-height:1;white-space:nowrap}
+.a .top,.a .bot{display:block}
+.a .bot{position:absolute;inset:0;}
+.a .top{clip-path:inset(0 0 47% 0)}
+.a .bot{clip-path:inset(55% 0 0 0)}
+.a .slit{position:absolute;left:0;right:-.26em;top:51%;height:1px;background:linear-gradient(90deg,var(--solar),rgba(255,101,66,.0) 92%)}
+.a.hero{font-size:84px}.a.small{font-size:17px}
+/* B — chamfer geometry */
+.chamfer{display:block;color:var(--frost)}
+.chamfer .lit{stroke:var(--solar)}
+.b.hero .chamfer{height:70px}.b.small .chamfer{height:14px}
+/* C — twin needles */
+.c{font-stretch:125%;font-weight:200;letter-spacing:.34em;line-height:1;white-space:nowrap;display:inline-flex;align-items:center}
+.c i{font-style:normal;position:relative;display:inline-block}
+.c i::before,.c i::after{content:"";position:absolute;left:calc(50% - .17em - 0.5px);width:1px;}
+.c i.s::before{top:-.34em;height:.24em;background:var(--solar)}
+.c i.s::after{bottom:-.34em;height:.24em;background:var(--solar)}
+.c i.n::before{top:-.34em;height:.24em;background:var(--ion)}
+.c i.n::after{bottom:-.34em;height:.24em;background:var(--ion)}
+.c.hero{font-size:80px}.c.small{font-size:16px}
+/* D — dense condensed */
+.d{font-stretch:62%;font-weight:640;letter-spacing:.02em;line-height:.9;white-space:nowrap;position:relative;display:inline-block}
+.d::after{content:"";position:absolute;left:-.02em;bottom:-.08em;width:.36em;height:2px;background:var(--solar)}
+.d.hero{font-size:112px}.d.small{font-size:22px}
+</style></head><body>
+<section><div class="tag"><b>A</b>Split horizon</div>
+  <div><div class="a hero"><span class="top">COGNITION</span><span class="bot" aria-hidden="true">COGNITION</span><span class="slit"></span></div></div>
+  <div class="nav"><div class="a small"><span class="top">COGNITION</span><span class="bot" aria-hidden="true">COGNITION</span><span class="slit"></span></div><span>Interface</span></div></section>
+<section><div class="tag"><b>B</b>Chamfer geometry</div>
+  <div class="b hero"><svg class="chamfer" viewBox="-6 -6 776 112" role="img" aria-label="COGNITION"><g fill="none" stroke="currentColor" stroke-width="11" stroke-linejoin="miter" stroke-linecap="square"><path transform="translate(0,0)" d="M70.5,25.5 L50.5,5.5 L25.5,5.5 L5.5,25.5 L5.5,74.5 L25.5,94.5 L50.5,94.5 L70.5,74.5"/><path transform="translate(100,0)" d="M25.5,5.5 L54.5,5.5 L74.5,25.5 L74.5,74.5 L54.5,94.5 L25.5,94.5 L5.5,74.5 L5.5,25.5 Z"/><path transform="translate(204,0)" d="M74.5,25.5 L54.5,5.5 L25.5,5.5 L5.5,25.5 L5.5,74.5 L25.5,94.5 L54.5,94.5 L74.5,74.5 L74.5,54.0 L43.9,54.0"/><path transform="translate(308,0)" d="M5.5,100 L5.5,5.5 L74.5,94.5 L74.5,0"/><path transform="translate(412,0)" d="M5.5,0 L5.5,100"/><path transform="translate(447,0)" d="M0,5.5 L74,5.5 M37.0,5.5 L37.0,100"/><path transform="translate(545,0)" d="M5.5,0 L5.5,100"/><path transform="translate(580,0)" d="M25.5,5.5 L54.5,5.5 L74.5,25.5 L74.5,74.5 L54.5,94.5 L25.5,94.5 L5.5,74.5 L5.5,25.5 Z"/><path transform="translate(684,0)" d="M5.5,100 L5.5,5.5 L74.5,94.5 L74.5,0"/></g><g fill="none" stroke-width="11" stroke-linecap="square"><path class="lit" transform="translate(100,0)" d="M5.5,74.5 L25.5,94.5"/></g></svg></div>
+  <div class="nav b small"><svg class="chamfer" viewBox="-6 -6 776 112" role="img" aria-label="COGNITION"><g fill="none" stroke="currentColor" stroke-width="11" stroke-linejoin="miter" stroke-linecap="square"><path transform="translate(0,0)" d="M70.5,25.5 L50.5,5.5 L25.5,5.5 L5.5,25.5 L5.5,74.5 L25.5,94.5 L50.5,94.5 L70.5,74.5"/><path transform="translate(100,0)" d="M25.5,5.5 L54.5,5.5 L74.5,25.5 L74.5,74.5 L54.5,94.5 L25.5,94.5 L5.5,74.5 L5.5,25.5 Z"/><path transform="translate(204,0)" d="M74.5,25.5 L54.5,5.5 L25.5,5.5 L5.5,25.5 L5.5,74.5 L25.5,94.5 L54.5,94.5 L74.5,74.5 L74.5,54.0 L43.9,54.0"/><path transform="translate(308,0)" d="M5.5,100 L5.5,5.5 L74.5,94.5 L74.5,0"/><path transform="translate(412,0)" d="M5.5,0 L5.5,100"/><path transform="translate(447,0)" d="M0,5.5 L74,5.5 M37.0,5.5 L37.0,100"/><path transform="translate(545,0)" d="M5.5,0 L5.5,100"/><path transform="translate(580,0)" d="M25.5,5.5 L54.5,5.5 L74.5,25.5 L74.5,74.5 L54.5,94.5 L25.5,94.5 L5.5,74.5 L5.5,25.5 Z"/><path transform="translate(684,0)" d="M5.5,100 L5.5,5.5 L74.5,94.5 L74.5,0"/></g><g fill="none" stroke-width="11" stroke-linecap="square"><path class="lit" transform="translate(100,0)" d="M5.5,74.5 L25.5,94.5"/></g></svg><span>Interface</span></div></section>
+<section><div class="tag"><b>C</b>Twin needles</div>
+  <div><div class="c hero">COGN<i class="s">I</i>T<i class="n">I</i>ON</div></div>
+  <div class="nav"><div class="c small">COGN<i class="s">I</i>T<i class="n">I</i>ON</div><span>Interface</span></div></section>
+<section><div class="tag"><b>D</b>Dense condensed</div>
+  <div><div class="d hero">COGNITION</div></div>
+  <div class="nav"><div class="d small">COGNITION</div><span>Interface</span></div></section>
+</body></html>

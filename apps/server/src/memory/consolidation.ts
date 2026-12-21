@@ -87,7 +87,9 @@ export function consolidate(input: ConsolidationInput, store: MemoryStore, proce
   }
 
   const acted = input.toolOutcomes.filter((o) => o.tool !== 'memory.search');
-  if (input.depth === 'deliberate' && acted.length) {
+  const declined = !!rememberTool && !rememberTool.ok;
+  if (declined) res.notes.push('Nothing from this turn was recorded because saving to memory was not approved');
+  if (input.depth === 'deliberate' && acted.length && !declined) {
     try {
       const r = store.create({
         kind: 'episodic',

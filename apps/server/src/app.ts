@@ -205,7 +205,7 @@ export class App {
         rawBody: (limit) => readBody(req, limit),
       };
       const out = await route.handler(ctx);
-      if (!res.headersSent && out !== undefined) sendJson(res, 200, out);
+      if (!res.headersSent && out !== undefined) sendJson(res, res.statusCode >= 200 && res.statusCode < 300 ? res.statusCode : 200, out);
       else if (!res.headersSent) {
         res.writeHead(204, SECURITY_HEADERS);
         res.end();
@@ -347,6 +347,10 @@ export class App {
       if (v.retryAfterMs) throw new HttpError(429, 'rate_limited', `Too many attempts. Try again in ${Math.ceil(v.retryAfterMs / 1000)}s`);
       if (!v.ok) throw new HttpError(403, 'wrong_passphrase', 'That passphrase is incorrect');
       const space = c.session!.guestSpace!;
+      const gws = this.workspaces.guest(space);
+      for (const cyc of gws.db.prepare("SELECT id FROM cycles WHERE status IN ('running','awaiting_approval')").all() as { id: string }[]) {
+        this.kernel.cancel(gws, cyc.id, 'Guest session ended');
+      }
       this.auth.revokeGuestSpace(space);
       this.workspaces.destroyGuest(space);
       this.auth.deleteGuestSpaceRecord(space);
@@ -373,6 +377,7 @@ export class App {
 
     r.get('/api/guests', owner, () => this.auth.guestSpaces());
     r.delete('/api/guests/:id', owner, (c) => {
+      if (!/^gst_[a-z0-9]+$/.test(c.params.id)) throw new HttpError(404, 'not_found', 'Guest space not found');
       this.auth.revokeGuestSpace(c.params.id);
       this.workspaces.destroyGuest(c.params.id);
       this.auth.deleteGuestSpaceRecord(c.params.id);
@@ -577,10 +582,12 @@ export class App {
     // ── objectives ──
     r.get('/api/objectives', any, (c) => c.ws().objectives.list({ limit: 50 }));
     r.post('/api/objectives/:id/pause', any, (c) => {
+      if (!c.ws().objectives.get(c.params.id)) throw new HttpError(404, 'not_found', 'Objective not found');
       if (!c.ws().objectives.transition(c.params.id, 'paused')) throw new HttpError(409, 'invalid_transition', 'This objective can’t be paused now');
       return c.ws().objectives.get(c.params.id);
     });
     r.post('/api/objectives/:id/cancel', any, (c) => {
+      if (!c.ws().objectives.get(c.params.id)) throw new HttpError(404, 'not_found', 'Objective not found');
       if (!c.ws().objectives.transition(c.params.id, 'cancelled')) throw new HttpError(409, 'invalid_transition', 'This objective can’t be cancelled now');
       return c.ws().objectives.get(c.params.id);
     });

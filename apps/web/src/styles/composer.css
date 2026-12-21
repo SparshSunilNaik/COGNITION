@@ -1,0 +1,341 @@
+/* ───────────────────────── composer ───────────────────────── */
+.composer {
+  position: relative;
+}
+.composer__frame {
+  --edge: var(--line-2);
+  --fill: var(--alloy);
+  --c: var(--chamfer);
+  padding: 14px 20px 12px 18px;
+  transition: background-color var(--t-state) var(--ease-std);
+  box-shadow: var(--lift-1);
+}
+.composer:focus-within .composer__frame {
+  --edge: var(--ion-edge);
+}
+.composer[data-state='active'] .composer__frame {
+  --edge: var(--solar-edge);
+}
+.composer[data-dragging] .composer__frame {
+  --edge: var(--ion);
+  --fill: #131c2c;
+}
+/* The signal line: grey at rest, Ion when attending to input, Solar while COGNITION acts. */
+.composer__signal {
+  position: absolute;
+  top: 0;
+  left: calc(var(--c) + 2px);
+  width: 88px;
+  height: 2px;
+  background: var(--text-4);
+  overflow: hidden;
+  transition: background-color var(--t-state) var(--ease-std);
+  z-index: 1;
+}
+.composer:focus-within .composer__signal {
+  background: var(--ion);
+}
+.composer[data-state='active'] .composer__signal {
+  background: rgba(255, 101, 66, 0.35);
+}
+.composer[data-state='active'] .composer__signal::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: var(--solar);
+  animation: sweep 1.15s var(--ease-std) infinite;
+}
+:root[data-motion='reduced'] .composer[data-state='active'] .composer__signal::after,
+:root[data-power='low'] .composer[data-state='active'] .composer__signal::after {
+  animation: none;
+  width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .composer[data-state='active'] .composer__signal::after {
+    animation: none;
+    width: 100%;
+  }
+}
+.composer__input {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  max-height: 40vh;
+  padding: 2px 4px 0 0;
+  background: transparent;
+  border: 0;
+  resize: none;
+  color: var(--text-1);
+  font-size: 1.03rem;
+  line-height: 1.55;
+  overflow-y: auto;
+}
+.composer__input::placeholder {
+  color: var(--text-3);
+}
+.composer__input:focus-visible {
+  outline: none;
+}
+.composer--hero .composer__input {
+  min-height: 64px;
+  font-size: 1.1rem;
+}
+.composer--hero .composer__frame {
+  padding: 20px 22px 14px 22px;
+}
+.composer__files {
+  list-style: none;
+  padding: 0 0 var(--s-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.composer__files .chip {
+  gap: 4px;
+  padding-right: 2px;
+}
+.composer__files button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--text-3);
+}
+.composer__files button:hover {
+  color: var(--text-1);
+}
+.composer__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}
+.composer__left,
+.composer__right {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.composer__left {
+  margin-left: -8px;
+}
+.composer__send {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: var(--s-1);
+  background: var(--solar);
+  color: var(--text-on-solar);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  transition:
+    background-color var(--t-micro) var(--ease-std),
+    transform var(--t-micro) var(--ease-std);
+}
+.composer__send svg {
+  width: 20px;
+  height: 20px;
+}
+.composer__send:hover:not(:disabled) {
+  background: var(--solar-hi);
+}
+.composer__send:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.composer__send:disabled {
+  background: var(--alloy-2);
+  color: var(--text-4);
+}
+.composer__send:focus-visible {
+  outline: 2px solid var(--ion);
+  outline-offset: 2px;
+}
+.composer__send--stop {
+  background: rgba(255, 101, 66, 0.16);
+  color: var(--solar);
+}
+.composer__send--stop:hover:not(:disabled) {
+  background: rgba(255, 101, 66, 0.26);
+}
+.composer__mic[data-recording] {
+  color: var(--solar);
+  background: var(--solar-wash);
+}
+.composer__notice {
+  margin-top: var(--s-2);
+  padding-left: var(--s-3);
+  border-left: 2px solid var(--caution);
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+.composer__hint {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  margin-top: var(--s-2);
+  color: var(--text-4);
+}
+.composer__hint kbd {
+  height: 17px;
+  min-width: 17px;
+  font-size: 10.5px;
+  color: var(--text-3);
+  border-color: var(--line);
+}
+.composer__hint kbd + kbd {
+  margin-left: -1px;
+}
+.composer__hint kbd:not(:first-child) {
+  margin-left: 10px;
+}
+.composer__hint kbd + kbd:not(:first-child) {
+  margin-left: 2px;
+}
+
+/* ── depth control ── */
+.depth {
+  position: relative;
+}
+.depth__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  color: var(--text-1);
+  font-size: var(--fs-small);
+  font-weight: 550;
+  font-stretch: var(--wdth-ui);
+}
+.depth__btn .readout {
+  color: var(--text-3);
+}
+.depth__btn svg {
+  color: var(--text-3);
+}
+.depth__btn:hover {
+  background: var(--alloy-2);
+}
+
+/* ── model picker ── */
+.model-picker {
+  position: relative;
+}
+.model-picker__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  max-width: 240px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  font-stretch: var(--wdth-ui);
+}
+.model-picker__btn:hover {
+  background: var(--alloy-2);
+  color: var(--text-1);
+}
+.model-picker__btn svg {
+  flex: none;
+  color: var(--text-3);
+}
+.model-picker__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.model-picker__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: var(--fault);
+}
+.model-picker__btn[data-ok] .model-picker__dot {
+  background: var(--verified);
+}
+.model-picker__pop {
+  width: 340px;
+}
+.model-picker__pop--right {
+  right: 0;
+}
+.model-picker__pop--left {
+  left: 0;
+}
+.model-picker__group + .model-picker__group {
+  margin-top: var(--s-2);
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--line);
+}
+.model-picker__provider {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s-3);
+  padding: 6px 10px;
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+.model-picker__provider .is-ok {
+  color: var(--verified);
+}
+.model-picker__provider .is-bad {
+  color: var(--fault);
+}
+.model-picker__help {
+  padding: 2px 10px 8px;
+  color: var(--text-3);
+  font-size: var(--fs-readout);
+  line-height: 1.5;
+}
+.model-picker__model {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px 8px 14px;
+  text-align: left;
+  border-radius: var(--radius);
+}
+.model-picker__model:hover,
+.model-picker__model:focus-visible {
+  background: var(--alloy-2);
+}
+.model-picker__model[aria-checked='true']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  background: var(--frost);
+}
+.model-picker__model-name {
+  font-size: var(--fs-ui);
+  font-weight: 550;
+}
+.model-picker__refresh {
+  margin-top: var(--s-2);
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .composer__hint {
+    display: none;
+  }
+  .model-picker__btn {
+    max-width: 130px;
+  }
+  .depth__btn .readout {
+    display: none;
+  }
+}

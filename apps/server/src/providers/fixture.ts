@@ -52,6 +52,7 @@ export class FixtureProvider implements Provider {
     } else {
       text = fixtureAnswer(lastUser, all);
     }
+    if (lastUser.includes('[[fixture:markdown]]') && !req.format) text = FIXTURE_MARKDOWN;
     if (lastUser.includes('[[fixture:leak]]') && !req.format) text = `private musing that must never be shown</think>${text}`;
 
     const slow = lastUser.includes('[[fixture:slow]]');
@@ -148,3 +149,29 @@ function fixtureAnswer(question: string, context: string): string {
   const prefix = quoted ? `${quoted} ` : '';
   return `${prefix}Fixture response to: ${question.replace(/\[\[fixture:[a-z-]+\]\]/g, '').trim().slice(0, 80)}`;
 }
+
+const FIXTURE_MARKDOWN = [
+  '## Fixture formatting sample',
+  '',
+  'A list, **bold**, `inline code` and a [safe link](https://example.org) — plus an unsafe one: [bad](javascript:alert(1)).',
+  '',
+  '- first item',
+  '- second item',
+  '',
+  '```typescript',
+  'export function add(a: number, b: number): number {',
+  '  return a + b;',
+  '}',
+  '```',
+  '',
+  '| Approach | Time | Memory |',
+  '| --- | --- | --- |',
+  '| Two pointers | O(n) | O(1) |',
+  '| Reverse | O(n) | O(n) |',
+  '',
+  'Inline math $e^{i\\pi} + 1 = 0$ and display math:',
+  '',
+  '$$\\int_0^1 x^2\\,dx = \\tfrac{1}{3}$$',
+  '',
+  '<script>alert(1)</script>',
+].join('\n');

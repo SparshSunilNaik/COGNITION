@@ -12,6 +12,7 @@ import type {
 } from '@cognition/contracts';
 import { assembleContext, extractConstraints, selectMemories, systemPrompt, type SelectedMemory, type TokenEstimator } from '../attention/working-memory.ts';
 import { parsePlan, planSchema, plannerMessages, type Plan } from '../executive/planner.ts';
+import { rulesPlan } from '../executive/rules-planner.ts';
 import { consolidate } from '../memory/consolidation.ts';
 import { bindArgs, validateProcedureInput, type ProcedureDef } from '../procedures/registry.ts';
 import type { ProviderRegistry } from '../providers/registry.ts';
@@ -84,6 +85,35 @@ interface LiveCycle {
   seq: number;
   done: Promise<CycleResult>;
   finished: boolean;
+  deadline?: PausableDeadline;
+}
+
+/** A deadline that stops counting while the cycle waits for a human decision. */
+class PausableDeadline {
+  private timer: NodeJS.Timeout | null = null;
+  private remaining: number;
+  private startedAt = 0;
+  private onExpire: () => void;
+  constructor(ms: number, onExpire: () => void) {
+    this.remaining = ms;
+    this.onExpire = onExpire;
+    this.resume();
+  }
+  pause() {
+    if (!this.timer) return;
+    clearTimeout(this.timer);
+    this.timer = null;
+    this.remaining = Math.max(0, this.remaining - (Date.now() - this.startedAt));
+  }
+  resume() {
+    if (this.timer) return;
+    this.startedAt = Date.now();
+    this.timer = setTimeout(this.onExpire, this.remaining);
+  }
+  clear() {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+  }
 }
 
 const zeroUsage = (): Usage => ({ modelCalls: 0, toolCalls: 0, tokensIn: 0, tokensOut: 0, reasoningTokens: 0, inferenceMs: 0, retrievalMs: 0, toolMs: 0, overheadMs: 0, totalMs: 0 });
@@ -159,11 +189,13 @@ export class Kernel {
       finished: false,
     };
     this.live.set(cycleId, live);
-    live.done = this.run(live, req, { userMessage, assistantMessage, subsystems, budget }).finally(() => {
-      live.finished = true;
-      // Keep the in-memory event log briefly so late subscribers can replay deltas.
-      setTimeout(() => this.live.delete(cycleId), 60_000).unref();
-    });
+    live.done = this.run(live, req, { userMessage, assistantMessage, subsystems, budget })
+      .catch((err) => this.abandon(live, err))
+      .finally(() => {
+        live.finished = true;
+        // Keep the in-memory event log briefly so late subscribers can replay deltas.
+        setTimeout(() => this.live.delete(cycleId), 60_000).unref();
+      });
     return { cycleId, userMessage, assistantMessage };
   }
 
@@ -231,7 +263,9 @@ export class Kernel {
     const subs = ctx.subsystems;
     const budget = new BudgetTracker(ctx.budget);
     const signal = c.abort.signal;
-    const deadline = setTimeout(() => c.abort.abort(new CognitionError('deadline', `The response took longer than the ${Math.round(ctx.budget.deadlineMs / 1000)}s limit`)), ctx.budget.deadlineMs);
+    // The deadline pauses while waiting for a human approval decision (which has its own expiry).
+    const deadline = new PausableDeadline(ctx.budget.deadlineMs, () => c.abort.abort(new CognitionError('deadline', `The response took longer than the ${Math.round(ctx.budget.deadlineMs / 1000)}s limit`)));
+    c.deadline = deadline;
     const msgId = ctx.assistantMessage.id;
     let answer = '';
     let depth: Depth | null = null;
@@ -308,6 +342,7 @@ export class Kernel {
           text = '';
           if (opts.stream) {
             answer = '';
+            flush(true);
             this.emit(c, { type: 'message.reset', messageId: msgId, reason: 'Discarded leaked reasoning text' });
           }
         } else if (chunk.type === 'done') {
@@ -369,7 +404,7 @@ export class Kernel {
         if (!ws.objectives.transition(resumeId, 'active')) throw new CognitionError('invalid_state', `An objective that is ${objective.status} cannot be resumed`);
         planGoal = objective.title;
         ws.db.prepare('UPDATE objectives SET cycle_id = ? WHERE id = ?').run(c.id, resumeId);
-        this.emit(c, { type: 'plan.created', objectiveId: objective.id, title: objective.title, steps: objective.steps });
+        this.emit(c, { type: 'plan.created', objectiveId: objective.id, title: objective.title, steps: objective.steps, source: 'resume' });
         for (const step of objective.steps) {
           if (step.status === 'succeeded') {
             toolOutcomes.push({ ok: true, executionId: null, output: step.result, summary: 'completed earlier', ms: 0, reused: true, tool: step.tool ?? 'none', args: step.args });
@@ -400,8 +435,10 @@ export class Kernel {
         if (req.overrides?.excludeApprovalTools) usable = usable.filter((t) => t.approval !== 'always');
         const procs = ws.procedures.active().filter((p) => p.permissions.every((perm) => usable.some((u) => u.name === perm)));
         const names = [...usable.map((t) => t.name), ...procs.map((p) => `procedure:${p.id}`)];
-        let plan: Plan | null = null;
-        if (names.length && budget.canModelCall(2)) {
+        // Deterministic fast path first: unambiguous requests need no model call to plan.
+        let plan: Plan | null = names.length ? rulesPlan(req.content, new Set(names), ctx.budget.maxPlanSteps) : null;
+        const planSource: 'rules' | 'model' = plan ? 'rules' : 'model';
+        if (!plan && names.length && budget.canModelCall(2)) {
           const history = ws.history(req.conversationId).filter((m) => m.id !== ctx.userMessage.id);
           const recent = history.slice(-2).map((m) => `${m.role}: ${m.content.slice(0, 200)}`).join(' | ');
           const raw = await callModel('plan', plannerMessages({ request: req.content, tools: usable, procedures: procs, maxSteps: ctx.budget.maxPlanSteps, recent }), {
@@ -419,7 +456,7 @@ export class Kernel {
         if (plan && plan.steps.length) {
           planGoal = plan.goal;
           const objective = ws.objectives.create({ conversationId: req.conversationId, cycleId: c.id, title: plan.goal, constraints, steps: plan.steps });
-          this.emit(c, { type: 'plan.created', objectiveId: objective.id, title: objective.title, steps: objective.steps });
+          this.emit(c, { type: 'plan.created', objectiveId: objective.id, title: objective.title, steps: objective.steps, source: planSource });
           for (const step of objective.steps) {
             const st = ws.objectives.status(objective.id);
             if (st === 'paused' || st === 'cancelled') {
@@ -612,8 +649,21 @@ export class Kernel {
         error: { code, message },
       };
     } finally {
-      clearTimeout(deadline);
+      deadline.clear();
     }
+  }
+
+  /** Last resort when a cycle cannot even record its own failure (e.g. its workspace was destroyed mid-flight). */
+  private abandon(c: LiveCycle, err: unknown): CycleResult {
+    this.deps.logger.warn('cycle abandoned', { cycleId: c.id, err: (err as Error)?.message ?? String(err) });
+    const usage = zeroUsage();
+    const reason = c.abort.signal.reason;
+    const cancelled = reason instanceof CognitionError && reason.code === 'cancelled';
+    const error = { code: 'internal_error', message: 'This response could not be completed.' };
+    if (!c.events.some((e) => e.type === 'cycle.completed' || e.type === 'cycle.failed' || e.type === 'cycle.cancelled')) {
+      this.emit(c, cancelled ? { type: 'cycle.cancelled', reason: reason.message, usage } : { type: 'cycle.failed', error, usage });
+    }
+    return { cycleId: c.id, status: cancelled ? 'cancelled' : 'failed', answer: '', depth: null, usage, memoryHits: [], toolOutcomes: [], evaluation: null, error: cancelled ? undefined : error };
   }
 
   private finishCycle(ws: Workspace, id: string, status: CycleStatus, usage: Usage, error?: { code: string; message: string }) {
@@ -632,6 +682,7 @@ export class Kernel {
   ): Promise<ToolOutcome> {
     const hooks = {
       onApprovalRequested: (a: import('@cognition/contracts').ApprovalDTO) => {
+        c.deadline?.pause();
         setStatus('awaiting_approval');
         ws.objectives.transition(objectiveId, 'awaiting_approval');
         ws.objectives.updateStep(step.id, { status: 'awaiting_approval' });
@@ -639,6 +690,7 @@ export class Kernel {
         this.emit(c, { type: 'approval.requested', approval: a });
       },
       onApprovalResolved: (id: string, d: 'approved' | 'denied' | 'expired') => {
+        c.deadline?.resume();
         setStatus('running');
         ws.objectives.transition(objectiveId, 'active');
         this.emit(c, { type: 'approval.resolved', approvalId: id, decision: d });

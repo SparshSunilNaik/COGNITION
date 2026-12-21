@@ -1,0 +1,120 @@
+/* ───────────────────────── immersion ───────────────────────── */
+.immersion {
+  position: relative;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  background:
+    radial-gradient(1400px 900px at 50% 120%, rgba(255, 101, 66, 0.07), transparent 60%),
+    radial-gradient(1200px 700px at 50% -30%, rgba(124, 175, 255, 0.05), transparent 60%),
+    #05070c;
+}
+:root[data-power='low'] .immersion {
+  background: #05070c;
+}
+.immersion__mark {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s-5) var(--s-6);
+  color: var(--text-3);
+}
+.immersion__mark .wordmark {
+  height: 14px;
+  width: auto;
+  color: var(--text-2);
+}
+.immersion__stage {
+  overflow-y: auto;
+  padding: var(--s-7) var(--s-5) var(--s-6);
+  scrollbar-width: none;
+}
+.immersion__stage::-webkit-scrollbar {
+  display: none;
+}
+.immersion__stage > * {
+  width: min(920px, 100%);
+  margin-left: auto;
+  margin-right: auto;
+}
+.immersion__empty {
+  margin-top: 18vh;
+  font-size: 1.6rem;
+  font-weight: 300;
+  font-stretch: 112%;
+  color: var(--text-3);
+  text-align: center;
+}
+.immersion__earlier {
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--text-4);
+  margin-bottom: var(--s-3);
+}
+.immersion__earlier--user {
+  color: var(--text-3);
+}
+.immersion__query {
+  margin-top: var(--s-6);
+  font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+  font-weight: 300;
+  font-stretch: 112%;
+  line-height: 1.3;
+  color: var(--text-2);
+  white-space: pre-wrap;
+  animation: rise-in var(--t-panel) var(--ease-out);
+}
+.immersion__answer {
+  margin-top: var(--s-6);
+  padding-left: var(--s-5);
+  border-left: 1px solid var(--line-2);
+}
+.immersion__answer .md {
+  max-width: none;
+  font-size: clamp(1.15rem, 1.6vw, 1.38rem);
+  line-height: 1.62;
+  color: var(--text-1);
+}
+.immersion__phases {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  gap: var(--s-4);
+  margin-bottom: var(--s-4);
+  font-size: var(--fs-readout);
+  font-stretch: var(--wdth-readout);
+  font-weight: 550;
+  color: var(--text-4);
+}
+.immersion__phases [data-state='done'] {
+  color: var(--text-2);
+}
+.immersion__phases [data-state='active'] {
+  color: var(--solar);
+}
+.immersion__phases [data-state='skipped'] {
+  text-decoration: line-through;
+}
+.immersion__wait {
+  color: var(--text-2);
+}
+/* Real-signal line: scales only with microphone level, speech boundaries or token arrival. */
+.immersion__signal {
+  --level: 0;
+  height: 1px;
+  margin: 0 auto;
+  width: min(920px, calc(100% - 48px));
+  background: linear-gradient(90deg, transparent, var(--solar) 50%, transparent);
+  opacity: calc(0.18 + var(--level) * 0.82);
+  transform: scaleY(calc(1 + var(--level) * 3)) scaleX(calc(0.55 + var(--level) * 0.45));
+  transition:
+    transform 90ms linear,
+    opacity 90ms linear;
+}
+.immersion__dock {
+  width: min(920px, calc(100% - 48px));
+  margin: var(--s-4) auto var(--s-6);
+}
+.immersion__dock .composer__frame {
+  --fill: rgba(21, 29, 43, 0.65);
+}

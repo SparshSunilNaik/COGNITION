@@ -113,7 +113,7 @@ export function cosine(a: ArrayLike<number>, b: ArrayLike<number>, nb?: number):
 export class Retriever {
   private store: MemoryStore;
   private embedder: Embedder | null;
-  private index: { version: number; model: string; items: { id: string; vec: Float32Array; norm: number }[] } | null = null;
+  private index: { version: number; model: string; items: { id: string; vec: Float32Array; norm: number; status: string }[] } | null = null;
 
   constructor(store: MemoryStore, embedder: Embedder | null) {
     this.store = store;
@@ -158,13 +158,13 @@ export class Retriever {
     if (this.index && this.index.version === this.store.version && this.index.model === model) return this.index;
     const rows = this.db
       .prepare(
-        `SELECT e.memory_id AS id, e.vector FROM memory_embeddings e JOIN memories m ON m.id = e.memory_id
+        `SELECT e.memory_id AS id, e.vector, m.status FROM memory_embeddings e JOIN memories m ON m.id = e.memory_id
          WHERE e.model = ? AND e.content_hash = m.content_hash AND m.status IN ('active','pending_review')`,
       )
-      .all(model) as { id: string; vector: Uint8Array }[];
+      .all(model) as { id: string; vector: Uint8Array; status: string }[];
     const items = rows.map((r) => {
       const vec = fromBlob(r.vector);
-      return { id: r.id, vec, norm: norm(vec) };
+      return { id: r.id, vec, norm: norm(vec), status: r.status };
     });
     this.index = { version: this.store.version, model, items };
     return this.index;
@@ -206,6 +206,7 @@ export class Retriever {
         if (qv) {
           const min = opts.minSemantic ?? 0.5;
           const scored = idx.items
+            .filter((it) => opts.includePending || it.status === 'active')
             .map((it) => ({ id: it.id, score: cosine(qv[0], it.vec, it.norm) }))
             .filter((s) => s.score >= min)
             .sort((a, b) => b.score - a.score)

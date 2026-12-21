@@ -70,7 +70,7 @@ function parse(tokens: string[]): Node {
       if (next() !== ')') throw new MathError('Missing closing parenthesis');
       return e;
     }
-    if (FUNCS[tok]) {
+    if (Object.hasOwn(FUNCS, tok)) {
       if (next() !== '(') throw new MathError(`${tok} needs parentheses`);
       const args: Node[] = [];
       if (peek() !== ')') {
@@ -80,7 +80,7 @@ function parse(tokens: string[]): Node {
       if (next() !== ')') throw new MathError('Missing closing parenthesis');
       return { t: 'call', fn: tok, args };
     }
-    if (CONSTS[tok] !== undefined) return { t: 'const', name: tok };
+    if (Object.hasOwn(CONSTS, tok)) return { t: 'const', name: tok };
     throw new MathError(`Unknown symbol “${tok}”`);
   };
   const root = expr(0);

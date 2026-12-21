@@ -74,19 +74,28 @@ export function verifyBackup(home: string, name: string): { ok: boolean; problem
   } catch {
     return { ok: false, problems: ['Manifest missing or unreadable'] };
   }
+  if (!Array.isArray(manifest?.files)) return { ok: false, problems: ['Manifest is malformed'] };
   for (const f of manifest.files) {
+    if (typeof f?.name !== 'string' || !/^[A-Za-z0-9_-]+\.db$/.test(f.name)) {
+      problems.push(`${String(f?.name)}: invalid file name`);
+      continue;
+    }
     const p = path.join(dir, path.basename(f.name));
     if (!fs.existsSync(p)) {
       problems.push(`${f.name}: missing`);
       continue;
     }
     if (fileSha(p) !== f.sha256) problems.push(`${f.name}: checksum mismatch`);
-    const db = new DatabaseSync(p, { readOnly: true });
     try {
-      const ic = integrityCheck(db);
-      if (!ic.ok) problems.push(`${f.name}: ${ic.detail}`);
-    } finally {
-      db.close();
+      const db = new DatabaseSync(p, { readOnly: true });
+      try {
+        const ic = integrityCheck(db);
+        if (!ic.ok) problems.push(`${f.name}: ${ic.detail}`);
+      } finally {
+        db.close();
+      }
+    } catch (err) {
+      problems.push(`${f.name}: not a readable database (${(err as Error).message})`);
     }
   }
   return { ok: problems.length === 0, problems };

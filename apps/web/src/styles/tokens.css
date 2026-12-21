@@ -1,0 +1,146 @@
+/*
+ * NUEVA / 2099 — design tokens for COGNITION.
+ *
+ * Colour is semantic, not decorative:
+ *   Solar  = action. Anything COGNITION is doing or is about to do (sending, generating,
+ *            running a tool, asking for approval).
+ *   Ion    = memory. Anything COGNITION knows or recalls (retrieved memories, references,
+ *            context, citations) — and keyboard focus.
+ * If an element is neither, it is Frost on Void.
+ *
+ * Contrast on --void: frost 17:1 · text-2 9.6:1 · text-3 5.6:1 · solar 6.7:1 · ion 8.8:1.
+ */
+/* Fonts are bundled locally from @fontsource-variable (SIL OFL 1.1) and imported in main.tsx. No runtime font requests. */
+
+:root {
+  color-scheme: dark;
+
+  /* ── palette ── */
+  --void: #080b12;
+  --abyss: #0b1019;
+  --alloy: #151d2b;
+  --alloy-2: #1b2536;
+  --alloy-3: #233048;
+  --solar: #ff6542;
+  --solar-hi: #ff8466;
+  --solar-lo: #c84a2e;
+  --ion: #7cafff;
+  --ion-hi: #a3c7ff;
+  --ion-lo: #4f7fd0;
+  --frost: #edf0f7;
+
+  /* ── text hierarchy ── */
+  --text-1: var(--frost);
+  --text-2: #aeb7c9;
+  --text-3: #7f8aa0;
+  --text-4: #5a6478; /* disabled / decorative only (3.3:1) */
+  --text-on-solar: #0a0d14;
+
+  /* ── semantic tints ── */
+  --solar-wash: rgba(255, 101, 66, 0.08);
+  --solar-edge: rgba(255, 101, 66, 0.42);
+  --ion-wash: rgba(124, 175, 255, 0.07);
+  --ion-edge: rgba(124, 175, 255, 0.36);
+
+  /* ── states ── */
+  --fault: #ff5c7a;
+  --fault-wash: rgba(255, 92, 122, 0.09);
+  --verified: #5fd3a6;
+  --verified-wash: rgba(95, 211, 166, 0.08);
+  --caution: #f2b84b;
+  --caution-wash: rgba(242, 184, 75, 0.08);
+
+  /* ── lines ── */
+  --line: rgba(124, 175, 255, 0.1);
+  --line-2: rgba(124, 175, 255, 0.17);
+  --line-3: rgba(174, 183, 201, 0.28);
+
+  /* ── elevation ── */
+  --lift-1: inset 0 1px 0 rgba(237, 240, 247, 0.035), 0 10px 30px -12px rgba(0, 0, 0, 0.55);
+  --lift-2: inset 0 1px 0 rgba(237, 240, 247, 0.05), 0 24px 60px -20px rgba(0, 0, 0, 0.75);
+  --lift-overlay: 0 40px 120px -20px rgba(0, 0, 0, 0.85), 0 0 0 1px var(--line-2);
+
+  /* ── atmosphere: two static light sources, no animation ── */
+  --atmosphere: radial-gradient(1100px 680px at 6% 112%, rgba(255, 101, 66, 0.075), transparent 62%),
+    radial-gradient(1000px 640px at 100% -14%, rgba(124, 175, 255, 0.065), transparent 60%);
+
+  /* ── type ── */
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --wdth-readout: 74%;
+  --wdth-ui: 92%;
+  --wdth-text: 100%;
+  --wdth-display: 116%;
+  --fs-readout: 0.8125rem; /* 13 */
+  --fs-small: 0.875rem; /* 14 */
+  --fs-ui: 0.9375rem; /* 15 */
+  --fs-body: 1rem; /* 16 */
+  --fs-read: 1.0625rem; /* 17 — conversation text */
+  --fs-h3: 1.25rem;
+  --fs-h2: 1.5625rem;
+  --fs-h1: 1.953rem;
+  --fs-display: 3.052rem;
+  --lh-tight: 1.2;
+  --lh-ui: 1.4;
+  --lh-read: 1.68;
+
+  /* ── space (4-based) ── */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+  --s-9: 96px;
+  --measure: 68ch;
+  --gutter: 132px; /* instrument margin */
+  --rail-h: 56px;
+
+  /* ── shape ── */
+  --radius: 2px;
+  --chamfer: 14px;
+  --chamfer-s: 8px;
+
+  /* ── motion ── */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-std: cubic-bezier(0.2, 0, 0, 1);
+  --t-micro: 120ms;
+  --t-state: 220ms;
+  --t-panel: 320ms;
+  --t-exit: 200ms;
+  --t-ceremony: 900ms;
+
+  /* ── focus ── */
+  --focus-ring: 0 0 0 2px var(--void), 0 0 0 4px var(--ion);
+
+  /* ── layers ── */
+  --z-rail: 20;
+  --z-composer: 30;
+  --z-drawer: 50;
+  --z-dialog: 60;
+  --z-toast: 70;
+}
+
+:root[data-motion='reduced'] {
+  --t-micro: 0ms;
+  --t-state: 0ms;
+  --t-panel: 0ms;
+  --t-exit: 0ms;
+  --t-ceremony: 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-micro: 0ms;
+    --t-state: 0ms;
+    --t-panel: 0ms;
+    --t-exit: 0ms;
+    --t-ceremony: 0ms;
+  }
+}
+/* Low-power rendering: flat background, no blur, no ambient motion. */
+:root[data-power='low'] {
+  --atmosphere: none;
+}

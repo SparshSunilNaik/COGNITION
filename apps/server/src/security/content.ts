@@ -77,6 +77,6 @@ export function redactSecrets(text: string): string {
  * neutralised so retrieved content cannot terminate its own data block.
  */
 export function fenceUntrusted(tag: string, body: string): string {
-  const safe = body.replace(new RegExp(`</?${tag}>`, 'gi'), '[tag removed]');
+  const safe = body.replace(new RegExp(`<\\s*/?\\s*${tag}\\s*>`, 'gi'), '[tag removed]');
   return `<${tag}>\n${safe}\n</${tag}>`;
 }

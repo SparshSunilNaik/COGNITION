@@ -1,0 +1,262 @@
+/* ───────────────────────── typeset model output ───────────────────────── */
+.md {
+  font-size: var(--fs-read);
+  line-height: var(--lh-read);
+  color: #e4e8f1;
+  overflow-wrap: break-word;
+  max-width: var(--measure);
+}
+.md--plain {
+  white-space: pre-wrap;
+}
+.md > :first-child {
+  margin-top: 0;
+}
+.md > :last-child {
+  margin-bottom: 0;
+}
+.md p,
+.md ul,
+.md ol,
+.md blockquote,
+.md .md__table,
+.md .code,
+.md .katex-display {
+  margin: 0 0 0.95em;
+}
+.md h1,
+.md h2,
+.md h3,
+.md h4 {
+  margin: 1.5em 0 0.55em;
+  line-height: 1.25;
+  color: var(--text-1);
+  font-weight: 620;
+  letter-spacing: -0.005em;
+}
+.md h1 {
+  font-size: 1.5rem;
+  font-stretch: 108%;
+}
+.md h2 {
+  font-size: 1.3rem;
+  font-stretch: 104%;
+}
+.md h3 {
+  font-size: 1.12rem;
+}
+.md h4 {
+  font-size: 1rem;
+  color: var(--text-2);
+}
+.md strong {
+  font-weight: 650;
+  color: var(--text-1);
+}
+.md em {
+  font-style: italic;
+}
+.md ul,
+.md ol {
+  padding-left: 1.4em;
+}
+.md li {
+  margin: 0.3em 0;
+  padding-left: 0.2em;
+}
+.md ul > li::marker {
+  content: '◆  ';
+  font-size: 0.55em;
+  color: var(--text-3);
+}
+.md ol > li::marker {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+}
+.md blockquote {
+  padding: 2px 0 2px var(--s-4);
+  border-left: 2px solid var(--ion-edge);
+  color: var(--text-2);
+}
+.md hr {
+  border: 0;
+  height: 1px;
+  margin: 1.6em 0;
+  background: var(--line-2);
+}
+.md a {
+  color: var(--ion);
+}
+.md__link-disabled {
+  color: var(--text-2);
+  text-decoration: underline dotted;
+}
+.md__img {
+  color: var(--text-3);
+  font-style: italic;
+}
+.md :not(pre) > code {
+  font-family: var(--font-mono);
+  font-style: normal;
+  font-variant-ligatures: none;
+  font-size: 0.86em;
+  padding: 0.12em 0.38em;
+  background: var(--alloy);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  color: #f3d3c9;
+  overflow-wrap: anywhere;
+}
+
+/* code blocks */
+.code {
+  border: 1px solid var(--line-2);
+  background: #0a0e16;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.code__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 4px 14px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(21, 29, 43, 0.55);
+}
+.code__copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  color: var(--text-3);
+  font-size: var(--fs-readout);
+  font-stretch: var(--wdth-readout);
+  font-weight: 550;
+}
+.code__copy svg {
+  width: 14px;
+  height: 14px;
+}
+.code__copy:hover {
+  color: var(--text-1);
+  background: var(--alloy-2);
+}
+.code pre {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.62;
+  tab-size: 2;
+  color: #d9deea;
+}
+.code pre:focus-visible {
+  outline-offset: -2px;
+}
+
+/* NUEVA syntax palette — restrained; Solar only for keywords (the "verbs" of code). */
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-meta .hljs-keyword,
+.hljs-doctag {
+  color: #ff8466;
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-template-string {
+  color: #9fd6b8;
+}
+.hljs-number,
+.hljs-literal,
+.hljs-symbol,
+.hljs-bullet {
+  color: #f2c877;
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-section {
+  color: #a3c7ff;
+}
+.hljs-built_in,
+.hljs-type,
+.hljs-title.class_ {
+  color: #8fd0ff;
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-variable,
+.hljs-property,
+.hljs-params {
+  color: #d9deea;
+}
+.hljs-comment,
+.hljs-quote {
+  color: #7f8aa0;
+  font-style: italic;
+}
+.hljs-meta,
+.hljs-tag,
+.hljs-punctuation {
+  color: #aeb7c9;
+}
+.hljs-deletion {
+  color: #ff5c7a;
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong {
+  font-weight: 700;
+}
+
+/* tables */
+.md__table {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.md table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.93rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.md th {
+  text-align: left;
+  font-weight: 600;
+  font-stretch: var(--wdth-ui);
+  color: var(--text-2);
+  background: rgba(21, 29, 43, 0.6);
+}
+.md th,
+.md td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.md tr:last-child td {
+  border-bottom: 0;
+}
+
+/* math */
+.md .katex {
+  font-size: 1.06em;
+  color: var(--text-1);
+}
+.md .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 0;
+}
+
+/* task lists */
+.md input[type='checkbox'] {
+  accent-color: var(--ion);
+  margin-right: 6px;
+}

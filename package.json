@@ -23,9 +23,10 @@
     "lab": "node apps/server/src/lab/cli.ts"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.1",
     "@axe-core/playwright": "4.14.1",
-    "typescript": "7.1.2",
-    "@types/node": "26.6.12"
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "7.1.2"
   }
 }

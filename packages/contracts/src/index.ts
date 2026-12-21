@@ -285,7 +285,7 @@ export const CycleEvent = z.discriminatedUnion('type', [
   }),
   ev('message.delta', { messageId: z.string(), text: z.string() }),
   ev('message.reset', { messageId: z.string(), reason: z.string() }),
-  ev('plan.created', { objectiveId: z.string(), title: z.string(), steps: z.array(z.any()) }),
+  ev('plan.created', { objectiveId: z.string(), title: z.string(), steps: z.array(z.any()), source: z.enum(['rules', 'model', 'resume']).optional() }),
   ev('plan.rejected', { reason: z.string() }),
   ev('step.updated', { stepId: z.string(), status: PlanStepStatus, detail: z.string().optional() }),
   ev('approval.requested', { approval: z.any() }),

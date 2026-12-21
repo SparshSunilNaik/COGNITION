@@ -242,12 +242,14 @@ export class MemoryStore {
           t,
           t,
         );
+      // Only an *active* newer user statement supersedes; one still awaiting review just records the conflict.
+      const supersedes = explicitUser && status === 'active';
       for (const c of conflicts) {
-        const resolution = explicitUser ? 'superseded-by-newer-user-statement' : null;
+        const resolution = supersedes ? 'superseded-by-newer-user-statement' : null;
         this.db
           .prepare('INSERT INTO memory_conflicts (id, memory_a, memory_b, kind, detail, resolution, created_at, resolved_at) VALUES (?,?,?,?,?,?,?,?)')
           .run(newId('mcf'), c.id, id, 'value-mismatch', `“${subject!.key}” was “${extractSubject(c.content)?.value ?? '?'}”, now “${subject!.value}”`, resolution, t, resolution ? t : null);
-        if (explicitUser) {
+        if (supersedes) {
           this.db.prepare("UPDATE memories SET status = 'superseded', updated_at = ? WHERE id = ?").run(t, c.id);
           superseded.push(c.id);
           supersedesId = c.id;
@@ -289,9 +291,25 @@ export class MemoryStore {
         id,
       );
     if (patch.content || patch.title) this.db.prepare('DELETE FROM memory_embeddings WHERE memory_id = ?').run(id);
+    if (patch.status === 'active' && cur.status !== 'active') this.resolveOnApproval(id);
     this.version++;
     this.onWrite(id);
     return this.get(id);
+  }
+
+  /** When a reviewed memory becomes active, older active memories with the same subject are superseded by it. */
+  private resolveOnApproval(id: string): void {
+    const m = this.db.prepare('SELECT subject_key, content_hash FROM memories WHERE id = ?').get(id) as { subject_key: string | null; content_hash: string } | undefined;
+    if (!m?.subject_key) return;
+    const older = this.db.prepare("SELECT id FROM memories WHERE subject_key = ? AND status = 'active' AND id != ? AND content_hash != ?").all(m.subject_key, id, m.content_hash) as { id: string }[];
+    const t = now();
+    for (const o of older) {
+      this.db.prepare("UPDATE memories SET status = 'superseded', updated_at = ? WHERE id = ?").run(t, o.id);
+      this.db.prepare('UPDATE memories SET supersedes_id = ? WHERE id = ?').run(o.id, id);
+      this.db
+        .prepare("UPDATE memory_conflicts SET resolution = 'superseded-on-approval', resolved_at = ? WHERE resolved_at IS NULL AND ((memory_a = ? AND memory_b = ?) OR (memory_a = ? AND memory_b = ?))")
+        .run(t, o.id, id, id, o.id);
+    }
   }
 
   /** Hard delete. FTS rows and embeddings are removed by trigger and cascade. */
