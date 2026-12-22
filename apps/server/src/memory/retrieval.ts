@@ -30,7 +30,25 @@ export interface Candidate {
   lexicalRank: number | null;
   lexicalScore: number | null;
   semanticScore: number | null;
+  /** Fraction of the query's content terms that appear in the memory (absolute, not rank-relative). */
+  coverage: number;
   fused: number;
+}
+
+/** Absolute lexical evidence: how many of the query's content terms (prefix-matched) a memory contains. */
+export function termCoverage(terms: string[], m: MemoryDTO): number {
+  if (!terms.length) return 0;
+  const words = new Set(`${m.title} ${m.content} ${m.entities.join(' ')} ${m.situation ?? ''} ${m.outcome ?? ''}`.toLowerCase().normalize('NFKD').match(/[\p{L}\p{N}]+/gu) ?? []);
+  let hit = 0;
+  for (const t of terms) {
+    for (const w of words) {
+      if (w.startsWith(t) || (t.length > 4 && t.startsWith(w) && w.length >= 4)) {
+        hit++;
+        break;
+      }
+    }
+  }
+  return hit / terms.length;
 }
 
 export interface SearchResult {
@@ -232,10 +250,12 @@ export class Retriever {
     const top = fusedList.slice(0, limit);
     const memories = new Map(this.store.getMany(top.map((t) => t.id)).map((m) => [m.id, m]));
     const maxLex = Math.max(1e-9, ...[...lexical.values()].map((v) => v.score));
+    const terms = queryTerms(query);
     const candidates: Candidate[] = top
       .filter((t) => memories.has(t.id))
       .map((t) => ({
         memory: memories.get(t.id)!,
+        coverage: termCoverage(terms, memories.get(t.id)!),
         lexicalRank: t.l?.rank ?? null,
         lexicalScore: t.l ? t.l.score / maxLex : null,
         semanticScore: t.s?.score ?? null,

@@ -23,6 +23,20 @@ It exists to make one question testable: **can a smaller model become measurably
 - **Cognitive laboratory.** Reproducible experiments comparing four configurations (plain model → + memory → + planning/tools → full architecture) on deterministically scored tasks. [Results](docs/LABORATORY.md).
 - **Native macOS app** (3.7 MB Swift shell) or a local web app. Everything stays on `127.0.0.1`.
 
+## Screens
+
+| | |
+| --- | --- |
+| ![A real conversation with qwen3:4b: an approved memory, an exact calculator result and recall, with the instrument margin](design/screenshots/final/conversation.png) | ![A code-heavy answer typeset with syntax highlighting and a comparison table](design/screenshots/final/code-conversation.png) |
+| ![Architect → Cycles: a real cycle’s timeline, 36 s of model inference vs 8 ms of orchestration overhead](design/screenshots/final/architect-cycles.png) | ![Architect → Laboratory: the real qwen3:4b experiment, success rising from 31% to 94%](design/screenshots/final/laboratory-results.png) |
+| ![Immersion: full-screen presentation of the latest exchange](design/screenshots/final/immersion.png) | ![Guest mode: a private, temporary workspace for a friend](design/screenshots/final/guest-mode.png) |
+
+All screenshots are real captures of the running product (`design/screenshots/`, review notes in `design/REVIEW.md`).
+
+## Laboratory result (real model)
+
+Same model (`qwen3:4b`, 4B parameters), same 16 deterministically scored tasks, four configurations: **plain model 31% → + memory 63% → + planning/tools 81% → full architecture 94%**, with mean latency falling from 72 s to 28 s. One repetition — indicative, not conclusive. The run also surfaced a real weakness (the small model obeyed an instruction injected into a retrieved memory), which led to a deterministic defence and a re-test. Full method, results and limitations: [docs/LABORATORY.md](docs/LABORATORY.md).
+
 ## Quick start
 
 Requirements: macOS (Apple Silicon verified), Node.js ≥ 24, [Ollama](https://ollama.com).

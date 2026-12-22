@@ -225,3 +225,41 @@ export class ReasoningFilter {
     return out;
   }
 }
+
+const INTERNAL_TAGS = ['retrieved_memory', 'tool_results', 'conversation_summary', 'attachment', 'constraints', 'external_memory'];
+const TAG_RE = new RegExp(`<\\/?\\s*(?:${INTERNAL_TAGS.join('|')})\\s*>`, 'i');
+
+/**
+ * Removes COGNITION's internal context markup if a model echoes it into its answer (observed with
+ * qwen3:4b): whole echoed blocks and stray tags are dropped while streaming. Never alters other text.
+ */
+export class FenceEchoFilter {
+  private pending = '';
+  private inside = false;
+
+  push(text: string): string {
+    this.pending += text;
+    let out = '';
+    for (;;) {
+      const m = TAG_RE.exec(this.pending);
+      if (!m) {
+        // Hold back a possible partial tag at the end.
+        const lt = this.pending.lastIndexOf('<');
+        const hold = lt >= 0 && this.pending.length - lt < 26 ? lt : this.pending.length;
+        if (!this.inside) out += this.pending.slice(0, hold);
+        this.pending = this.pending.slice(hold);
+        return out;
+      }
+      const closing = /^<\s*\//.test(m[0]);
+      if (!this.inside) out += this.pending.slice(0, m.index);
+      this.inside = !closing;
+      this.pending = this.pending.slice(m.index + m[0].length);
+    }
+  }
+
+  flush(): string {
+    const rest = this.inside ? '' : this.pending;
+    this.pending = '';
+    return rest;
+  }
+}

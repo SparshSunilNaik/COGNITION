@@ -3,7 +3,7 @@
 > Durable record for resuming work. Session started 2026-12-22 ~03:00 local time on the owner’s MacBook Air M4.
 
 ## Current milestone
-Phase F/G — integration, hardening, visual refinement complete; real-model laboratory run in progress; release preparation next.
+Release candidate `0.9.0-rc.1` complete and verified; handover.
 
 ## Environment (verified)
 - MacBook Air M4, 24 GB, macOS 27.2.1; Node 26.15.1 (native TS type stripping); npm 11; TypeScript 7.1.2; Swift 6.4 (CLT only)
@@ -26,13 +26,13 @@ Phase F/G — integration, hardening, visual refinement complete; real-model lab
 5. Composer chamfer drawn on pseudo-element layers (clip-path on the container clipped its menus).
 6. Third-party skills reviewed but not installed (one plugin exfiltrates API keys; another runs unpinned npx).
 
-## In progress
-- Real-model laboratory run `lab_0mxxvih7jcd22597f62ff` (qwen3:4b, A–D, 16 tasks, 1 rep) on the main instance (port 7099, default data dir). CLI log: scratchpad `lab-real-1.log`.
+## Verification (final)
+- Backend 148/148 (node:test); e2e 44/44 (Chromium + WebKit, axe); `npm run test:real` 2/2 (qwen3:4b); CI green on Ubuntu (Node 24, 26) and macOS (Node 26); `npm audit` 0 vulnerabilities.
+- Laboratory (real qwen3:4b): A 31% · B 63% · C 81% · D 94% (run `lab_0mxxvih7jcd22597f62ff`); injection fix re-run 3/3; regression run 12/12.
+- Independent adversarial security review: 7 findings (1 high), all fixed.
 
-## Remaining
-- Record lab results in `docs/LABORATORY.md`; overhead numbers into `docs/PERFORMANCE.md`
-- `npm run test:real`; final real-model screenshots to `design/screenshots/final/`
-- Release notes; push to GitHub; check CI; install app to `~/Applications`; launch clean final instance
+## Remaining / next
+See `docs/KNOWN_LIMITATIONS.md` and the handover summary in the final report.
 
 ## Known issues
 See `docs/KNOWN_LIMITATIONS.md`.

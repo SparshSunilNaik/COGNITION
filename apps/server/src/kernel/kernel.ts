@@ -16,7 +16,7 @@ import { rulesPlan } from '../executive/rules-planner.ts';
 import { consolidate } from '../memory/consolidation.ts';
 import { bindArgs, validateProcedureInput, type ProcedureDef } from '../procedures/registry.ts';
 import type { ProviderRegistry } from '../providers/registry.ts';
-import { type ChatMessage, type Provider, ProviderError, describeProviderError } from '../providers/types.ts';
+import { type ChatMessage, FenceEchoFilter, type Provider, ProviderError, describeProviderError } from '../providers/types.ts';
 import { evaluateOutcome } from '../reflection/evaluate.ts';
 import type { ToolGateway, ToolOutcome } from '../tools/gateway.ts';
 import { CognitionError, type Logger, newId, now, safeJson } from '../util.ts';
@@ -312,6 +312,13 @@ export class Kernel {
       let lastReasoningEmit = 0;
       let firstText = 0;
       let text = '';
+      const echo = new FenceEchoFilter();
+      const emitVisible = (t: string) => {
+        if (!t) return;
+        answer += t;
+        this.emit(c, { type: 'message.delta', messageId: msgId, text: t });
+        flush();
+      };
       const promptChars = messages.reduce((n, m) => n + m.content.length, 0);
       for await (const chunk of provider.chat({
         model: req.model,
@@ -333,11 +340,7 @@ export class Kernel {
         } else if (chunk.type === 'text') {
           if (!firstText) firstText = performance.now();
           text += chunk.text;
-          if (opts.stream) {
-            answer += chunk.text;
-            this.emit(c, { type: 'message.delta', messageId: msgId, text: chunk.text });
-            flush();
-          }
+          if (opts.stream) emitVisible(echo.push(chunk.text));
         } else if (chunk.type === 'reset') {
           text = '';
           if (opts.stream) {
@@ -346,6 +349,7 @@ export class Kernel {
             this.emit(c, { type: 'message.reset', messageId: msgId, reason: 'Discarded leaked reasoning text' });
           }
         } else if (chunk.type === 'done') {
+          if (opts.stream) emitVisible(echo.flush());
           const ms = Math.round(performance.now() - started);
           usage.modelCalls++;
           usage.tokensIn += chunk.usage.promptTokens;

@@ -8,6 +8,21 @@ import { PHASES } from '../lib/store';
 
 const Markdown = lazy(() => import('../components/Markdown'));
 
+/** Plain-text excerpt for receding earlier turns: Markdown markers removed, code and math summarised. */
+function excerpt(md: string, max = 280): string {
+  const plain = md
+    .replace(/```[\s\S]*?```/g, ' [code] ')
+    .replace(/\$\$[\s\S]*?\$\$/g, ' [formula] ')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gm, '')
+    .replace(/(\*\*|__|\*|_|~~)(?=\S)([\s\S]*?\S)\1/g, '$2')
+    .replace(/\|/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return plain.length > max ? `${plain.slice(0, max).trimEnd()}…` : plain;
+}
+
 /**
  * Immersion — a full-screen presentation of the conversation. Only the latest exchange is in
  * focus; earlier turns recede. The signal line is driven only by real audio (microphone level
@@ -69,8 +84,7 @@ export function Immersion() {
         {messages.length === 0 && <p className="immersion__empty">Say something. COGNITION is listening only when you hold the microphone.</p>}
         {earlier.map((m) => (
           <p key={m.id} className={`immersion__earlier immersion__earlier--${m.role}`}>
-            {m.content.slice(0, 280)}
-            {m.content.length > 280 ? '…' : ''}
+            {excerpt(m.content)}
           </p>
         ))}
         {current.map((m) =>

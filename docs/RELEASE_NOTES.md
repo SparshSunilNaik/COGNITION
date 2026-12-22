@@ -15,9 +15,11 @@ First complete build of COGNITION, produced in one autonomous engineering sessio
 - **Native macOS app** (Swift/AppKit + WKWebView, 3.7 MB) managing the local server lifecycle.
 
 ### Verification
-- Backend: 141 tests (node:test, fixture provider) — pass.
-- End-to-end: 40 tests (20 journeys × Chromium + WebKit, including axe accessibility audits) — pass.
-- Real model: vertical slice and laboratory run with Ollama `qwen3:4b`; `npm run test:real` results in `docs/PROGRESS.md`.
+- Backend: 148 tests (node:test, fixture provider) — pass.
+- End-to-end: 44 tests (22 journeys × Chromium + WebKit, including axe accessibility audits) — pass.
+- Real model (Ollama `qwen3:4b`): `npm run test:real` 2/2 pass; laboratory run (64 cycles) + targeted re-runs — see `docs/LABORATORY.md`.
+- CI (GitHub Actions): Ubuntu Node 24, Ubuntu Node 26, macOS Node 26, dependency audit.
+- Independent adversarial security review: 7 findings (1 high) — all fixed with regression tests (`docs/SECURITY.md`).
 - `npm audit`: 0 vulnerabilities. Measured performance in `docs/PERFORMANCE.md`.
 
 ### Not yet verified

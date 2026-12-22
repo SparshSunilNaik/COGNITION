@@ -81,7 +81,8 @@ export function selectMemories(
     const m = s.c.memory;
     let reason = 'selected';
     let ok = true;
-    const strongEvidence = (s.c.lexicalScore ?? 0) >= 0.25 || (s.c.semanticScore ?? 0) >= 0.6;
+    // Absolute evidence, not rank-relative: the best of several weak matches is still a weak match.
+    const strongEvidence = (s.c.coverage ?? 0) >= 0.34 || (s.c.semanticScore ?? 0) >= 0.68;
     if (m.status !== 'active') {
       ok = false;
       reason = `not active (${m.status})`;

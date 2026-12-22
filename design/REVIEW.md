@@ -39,3 +39,11 @@ Four directions; *Chamfer* chosen; N miter spikes fixed with a miter limit; opti
 | First run, no model | Truthful amber setup notice, “No model connected”, “Connect a model to start” — but starters still looked clickable and the user had to find “Check again” | Starters disabled until a model is connected; gentle 8 s re-check only while disconnected (no event exists to wait for) |
 | Guest welcome | Architect hidden, caution-toned *Guest session* chip, one-sentence isolation promise, adapted placeholder | — |
 | Palette (CI, macOS) | Keystrokes could land in the composer behind the palette: the dialog’s focus effect re-ran on every render and restored focus to the opener | Focus effect runs only on open/close (+ regression tests repeated 5×) |
+
+## Round 4 — real-model journey (`screenshots/final/`)
+| Screen | Finding | Fix |
+| --- | --- | --- |
+| Code-heavy answer (real qwen3:4b) | **The model echoed COGNITION’s internal `<retrieved_memory>` block** into its answer, and the block contained memories irrelevant to the coding question | Streaming filter drops echoed internal markup; attention now requires absolute evidence (query-term coverage or high semantic similarity) instead of rank-relative scores; regression lab run 12/12 |
+| Immersion | Earlier turns showed raw Markdown (`**ultramarine**`) | Receding turns rendered as plain-text excerpts |
+| Laboratory (real data) | Provenance, caveats and n on every bar; colour semantics A grey · B Ion · C Solar · D Frost | — |
+| System | Explanation text still described the old event-loop measurement (“about 20 ms”) beside a 2 ms reading | Text corrected to match what is measured |
