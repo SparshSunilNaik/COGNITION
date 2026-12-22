@@ -240,7 +240,8 @@ export function GuestEnterDialog() {
     try {
       const r = await post<{ csrf: string }>('/api/guest/enter', needsPass ? { passphrase: pass } : {});
       setCsrf(r.csrf);
-      location.hash = '#/';
+      // One navigation only: rewrite the URL without navigating, then reload.
+      history.replaceState(null, '', '/#/');
       location.reload();
     } catch (err) {
       setError((err as Error).message);
@@ -306,7 +307,8 @@ export function GuestExitDialog() {
     try {
       const r = await post<{ csrf: string }>('/api/guest/exit', { passphrase: pass });
       setCsrf(r.csrf);
-      location.hash = '#/';
+      // One navigation only: rewrite the URL without navigating, then reload.
+      history.replaceState(null, '', '/#/');
       location.reload();
     } catch (err) {
       setError((err as Error).message);
@@ -318,7 +320,8 @@ export function GuestExitDialog() {
     try {
       const r = await api<{ csrf: string }>('/api/guest/clear', { method: 'POST', body: {} });
       setCsrf(r.csrf);
-      location.hash = '#/';
+      // One navigation only: rewrite the URL without navigating, then reload.
+      history.replaceState(null, '', '/#/');
       location.reload();
     } catch (err) {
       setError((err as Error).message);
