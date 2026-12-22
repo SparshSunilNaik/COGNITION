@@ -21,7 +21,7 @@ It exists to make one question testable: **can a smaller model become measurably
 - **Three modes.** *Interface* (everyday), *Immersion* (⌘⇧F, full-screen presentation), *Architect* (⌘⇧E, the engineering workspace: cycles, context composition, memory explorer, objectives, tools, laboratory, models, diagnostics, settings).
 - **Guest mode** with server-enforced isolation — a separate database per guest session; you need your passphrase to come back.
 - **Cognitive laboratory.** Reproducible experiments comparing four configurations (plain model → + memory → + planning/tools → full architecture) on deterministically scored tasks. [Results](docs/LABORATORY.md).
-- **Native macOS app** (3.7 MB Swift shell) or a local web app. Everything stays on `127.0.0.1`.
+- **Native macOS app** (4.2 MB Swift shell) or a local web app. Everything stays on `127.0.0.1`.
 
 ## Screens
 
@@ -51,7 +51,7 @@ npm run build
 npm start -- --open              # http://127.0.0.1:7099 — opens a single-use sign-in link
 ```
 
-Native app: `./apps/macos/build.sh`, then open `apps/macos/build/COGNITION.app` (or copy it to `~/Applications`).
+Native app: `./apps/macos/build.sh`, then open `apps/macos/build/COGNITION.app` (or copy it to `~/Applications`). On the development machine it is installed at `~/Applications/COGNITION.app`. Uninstall: quit it, delete the app, and (optionally) delete `~/Library/Application Support/COGNITION`.
 
 ## Documentation
 

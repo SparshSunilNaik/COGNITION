@@ -12,7 +12,7 @@ First complete build of COGNITION, produced in one autonomous engineering sessio
 - **Laboratory**: 16 deterministically scored tasks × 4 configurations; real-model results for `qwen3:4b` in `docs/LABORATORY.md`.
 - **Guest mode** with per-session database files and server-side enforcement.
 - **Security**: loopback-only, Host/Origin/Fetch-Metadata checks, hashed sessions, CSRF, strict CSP, secret refusal, untrusted-data fencing, sandboxed files.
-- **Native macOS app** (Swift/AppKit + WKWebView, 3.7 MB) managing the local server lifecycle.
+- **Native macOS app** (Swift/AppKit + WKWebView, 4.2 MB) managing the local server lifecycle.
 
 ### Verification
 - Backend: 148 tests (node:test, fixture provider) — pass.

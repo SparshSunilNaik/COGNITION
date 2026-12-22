@@ -9,7 +9,7 @@ All numbers below were **measured** on the primary machine — MacBook Air M4 (f
 | Warm start (existing data dir) | **142–152 ms** (3 runs) |
 | Idle memory (RSS, 10 s average after start) | **122 MB** |
 | Idle CPU (10 × 1 s samples) | **0.0 %** — no polling, no timers beyond a 10-minute maintenance tick |
-| Native app bundle | 3.7 MB (+ the system Node runtime) |
+| Native app bundle | 4.2 MB (+ the system Node runtime) |
 
 ## Memory retrieval (lexical FTS5 + attention selection, in process)
 | Memories | Insert (per memory) | p50 | p95 | max |

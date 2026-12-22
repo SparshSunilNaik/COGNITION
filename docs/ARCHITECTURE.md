@@ -38,7 +38,7 @@ COGNITION is a local-first, model-agnostic **external cognitive architecture**: 
 | Streaming | Server-Sent Events per cycle | One-directional, resumable (`Last-Event-ID`), works with cookies, trivial to proxy. Cycle execution is decoupled from the HTTP connection. |
 | Client | React 19 + Vite 8, no component library | Full control of the NUEVA design language; markdown, KaTeX and highlight.js are lazy-loaded. |
 | Embeddings | Ollama `nomic-embed-text` when available; exact cosine search in process | Thousands of memories need no vector database. Lexical FTS5 always works without embeddings. |
-| Packaging | Swift/AppKit shell + WKWebView + esbuild-bundled server | 3.7 MB app; no Electron; no admin rights; uses the installed Node runtime. |
+| Packaging | Swift/AppKit shell + WKWebView + esbuild-bundled server | 4.2 MB app; no Electron; no admin rights; uses the installed Node runtime. |
 
 ## Storage layout
 
