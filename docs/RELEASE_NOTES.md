@@ -1,5 +1,20 @@
 # Release notes
 
+## 0.9.0-rc.2 — web-only, public showcase (2026-12-22)
+
+COGNITION is now **exclusively a browser-based application**. Still a release candidate: the v1.0 blockers listed under *Not yet verified* below are unchanged.
+
+### Changed
+- **The native macOS app has been removed** — the Swift/AppKit wrapper (`apps/macos`), its build script, icon, ad-hoc signing and the esbuild server bundle. The browser is the only interface, at `http://127.0.0.1:7099`. User data in `~/Library/Application Support/COGNITION` is untouched.
+- New lifecycle commands: `npm run up` (start in the background if needed, then sign in in the browser), `npm run status`, `npm run stop` (graceful). `npm start -- --open` still runs it in the foreground. A lock file plus a health check prevent duplicate instances; a stale lock from a crashed process, or one naming an unrelated process, is ignored.
+- Fixed: on shutdown the server could exit before closing its databases and releasing its lock file.
+
+### Added
+- **Public showcase and interactive demonstration** at https://sparshsunilnaik.github.io/COGNITION/ (`site/`, deployed by `.github/workflows/pages.yml`). The demonstration runs COGNITION's real web client against a simulated backend that lives entirely in the page: recorded responses from a real `qwen3:4b` run (synthetic user data), plus COGNITION's real depth decision, rules planner, calculator and approval flow running in the browser with scripted wording. It makes no network requests and never connects to anyone's COGNITION.
+
+### Verification
+- See `docs/PROGRESS.md` for the test results of this release.
+
 ## 0.9.0-rc.1 — release candidate (2026-12-22)
 
 First complete build of COGNITION, produced in one autonomous engineering session. Labelled a **release candidate**, not 1.0: the core product is functional and verified on the primary machine, but some v1.0 criteria are not yet met (see *Not yet verified*).

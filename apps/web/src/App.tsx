@@ -79,7 +79,7 @@ function Locked({ locked }: { locked: boolean }) {
         <>
           <p className="locked__lead">{expired ? 'That sign-in link has expired or was already used.' : 'COGNITION is locked.'}</p>
           <p className="locked__body">
-            Open it from the COGNITION app, or run <code>npm start</code> in the project folder (or <code>node apps/server/src/main.ts open</code> if it’s already running). Sign-in links are single-use and only work on this computer.
+            Run <code>npm run up</code> in the project folder to start COGNITION (or sign in again if it’s already running) and open it in your browser. Sign-in links are single-use and only work on this computer.
           </p>
         </>
       )}

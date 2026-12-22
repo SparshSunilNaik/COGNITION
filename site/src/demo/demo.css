@@ -1,0 +1,81 @@
+/* The demonstration label: a fixed strip above COGNITION's own interface. */
+body.demo {
+  --demo-bar: 34px;
+  padding-top: var(--demo-bar);
+}
+body.demo .app,
+body.demo .immersion {
+  height: calc(100dvh - var(--demo-bar));
+}
+.demo-bar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 90;
+  height: var(--demo-bar);
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  padding: 0 var(--s-4);
+  background: #0c111b;
+  border-bottom: 1px solid var(--solar-edge);
+  font-size: var(--fs-readout);
+  font-stretch: var(--wdth-readout);
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.demo-bar__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--solar);
+  font-weight: 650;
+}
+.demo-bar__tag::before {
+  content: '';
+  width: 10px;
+  height: 2px;
+  background: var(--solar);
+}
+.demo-bar__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.demo-bar__short {
+  display: none;
+}
+.demo-bar__link {
+  color: var(--frost);
+  text-decoration: underline;
+  text-decoration-color: var(--line-3);
+  text-underline-offset: 3px;
+}
+.demo-bar__link:hover {
+  text-decoration-color: var(--frost);
+}
+.demo-bar__link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+@media (max-width: 900px) {
+  .demo-bar__long {
+    display: none;
+  }
+  .demo-bar__short {
+    display: inline;
+  }
+}
+@media (max-width: 520px) {
+  .demo-bar {
+    gap: var(--s-3);
+    padding: 0 var(--s-3);
+  }
+  .demo-bar__text {
+    display: none;
+  }
+  .demo-bar__tag {
+    flex: 1;
+  }
+}

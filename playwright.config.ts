@@ -26,7 +26,7 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
-    // WebKit is the engine inside the native macOS app. Run with: npx playwright test --project=webkit
+    // WebKit is Safari's engine. Run with: npx playwright test --project=webkit
     { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {

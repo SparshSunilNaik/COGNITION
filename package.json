@@ -2,32 +2,38 @@
   "name": "cognition",
   "private": true,
   "version": "0.1.0",
-  "description": "COGNITION \u2014 a local-first, model-agnostic external cognitive architecture. Beyond the model.",
+  "description": "COGNITION — a local-first, model-agnostic external cognitive architecture. Beyond the model.",
   "type": "module",
   "workspaces": [
     "packages/*",
     "apps/server",
-    "apps/web"
+    "apps/web",
+    "site"
   ],
   "engines": {
     "node": ">=24.0.0"
   },
   "scripts": {
     "start": "node apps/server/src/main.ts",
+    "up": "node apps/server/src/main.ts up",
+    "stop": "node apps/server/src/main.ts stop",
+    "status": "node apps/server/src/main.ts status",
     "dev": "node scripts/dev.mjs",
     "build": "npm run build -w @cognition/web",
-    "typecheck": "tsc -p packages/contracts && tsc -p apps/server && tsc -p apps/web",
+    "typecheck": "tsc -p packages/contracts && tsc -p apps/server && tsc -p apps/web && tsc -p site",
     "test": "node --test --test-concurrency=1 \"apps/server/test/**/*.test.ts\"",
     "test:real": "COGNITION_REAL_MODEL=1 node --test --test-concurrency=1 apps/server/test/real-model.test.ts",
     "e2e": "playwright test --project=chromium",
     "lab": "node apps/server/src/lab/cli.ts",
-    "e2e:webkit": "playwright test --project=webkit"
+    "e2e:webkit": "playwright test --project=webkit",
+    "site:dev": "npm run dev -w @cognition/site",
+    "site:build": "npm run build -w @cognition/site",
+    "site:test": "playwright test -c playwright.site.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
-    "esbuild": "^0.28.2",
     "typescript": "7.1.2"
   },
   "overrides": {

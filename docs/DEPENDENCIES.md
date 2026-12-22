@@ -24,10 +24,8 @@ Kept deliberately small. All versions are pinned exactly in `package.json` files
 137 runtime packages in total (mostly the unified/remark ecosystem pulled in by `react-markdown`).
 
 ## Development only
-TypeScript 7.1.2, Vite 8.4.5, @vitejs/plugin-react 6.3.1, @playwright/test 1.66.1, @axe-core/playwright 4.14.1, esbuild 0.28.2 (server bundle for the macOS app), @types/*.
+TypeScript 7.1.2, Vite 8.4.5, @vitejs/plugin-react 6.3.1, @playwright/test 1.66.1, @axe-core/playwright 4.14.1, @types/*.
 
-## Native shell
-Swift 6.4 / AppKit / WebKit (system frameworks). No third-party code.
 
 ## Audit
 - `npm audit` (2026-12-22): **0 vulnerabilities** after forcing `katex@0.19.1` through an npm `overrides` entry. Before the override, `rehype-katex` and `remark-math` pulled in `katex@0.16.47`, affected by GHSA-238p-pmpm-9mq7 (low: prototype pollution could bypass KaTeX trust restrictions; COGNITION already runs KaTeX with `trust:false`).

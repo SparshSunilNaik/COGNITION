@@ -59,6 +59,8 @@ export interface SessionInfo {
   locked?: boolean;
   passphraseSet: boolean | null;
   version: string;
+  /** Set only by the public showcase's simulated backend (site/src/demo); the real server never sends it. */
+  demo?: boolean;
 }
 
 interface State {

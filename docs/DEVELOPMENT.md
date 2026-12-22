@@ -1,18 +1,22 @@
 # Development
 
-Requirements: Node ≥ 24 (developed on 26.15), npm 11, macOS for the native shell (Xcode Command Line Tools for `swiftc`). Ollama with `qwen3:4b` + `nomic-embed-text` for real-model work (optional — everything is testable with the fixture provider).
+Requirements: Node ≥ 24 (developed on 26.15), npm 11, a modern browser. Ollama with `qwen3:4b` + `nomic-embed-text` for real-model work (optional — everything is testable with the fixture provider).
 
 ```bash
-npm install                 # workspaces: packages/contracts, apps/server, apps/web
+npm install                 # workspaces: packages/contracts, apps/server, apps/web, site
 npm run build               # web client → apps/web/dist (served by the server)
-npm start                   # server on http://127.0.0.1:7099, prints a single-use sign-in link
+npm start                   # server on http://127.0.0.1:7099 (foreground), prints a single-use sign-in link
+npm run up | stop | status  # background lifecycle (one instance; logs in <data>/logs/server.log)
 npm run dev                 # Vite dev server on :5173 proxying to the API (see below)
 npm run typecheck           # tsc for contracts, server, web
 npm test                    # backend suite (node:test, fixture provider, temp data dirs)
 npm run e2e                 # Playwright journeys + axe audits (fixture provider, temp data dir)
 npm run test:real           # optional real-model checks against local Ollama qwen3:4b
 npm run lab -- --provider ollama --model qwen3:4b --configs A,B,C,D   # headless laboratory run
-./apps/macos/build.sh       # → apps/macos/build/COGNITION.app
+npm run site:dev            # public showcase + interactive demo (site/), http://127.0.0.1:5180/COGNITION/
+npm run site:build          # → site/dist, deployed to GitHub Pages by .github/workflows/pages.yml
+npm run site:test           # Playwright checks for the built showcase (base path, demo isolation, a11y)
+node site/scripts/record-demo.ts --model qwen3:4b   # re-record the demo's scenarios (temporary data dir)
 ```
 
 For `npm run dev`, start the API with `COGNITION_DEV_ORIGINS=http://127.0.0.1:5173 npm start`, then open the sign-in link and change the port to 5173 *after* signing in (cookies are per host:port — or sign in through the proxy with `http://127.0.0.1:5173/auth/claim?code=…`).

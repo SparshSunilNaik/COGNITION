@@ -1,8 +1,11 @@
 # User guide
 
 ## Starting
-- **App:** open COGNITION from `~/Applications` (or `apps/macos/build/COGNITION.app`). It starts its local service and signs you in.
-- **Terminal:** `npm start` in the project folder prints a single-use sign-in link (`npm start -- --open` opens it). If the service is already running, `node apps/server/src/main.ts open` signs you in again.
+COGNITION is a web application that runs on your own computer; your browser is its interface.
+- **`npm run up`** in the project folder starts the local service in the background and opens a single-use sign-in link in your browser. Run it again at any time to get back in.
+- **`npm run status`** tells you whether it is running; **`npm run stop`** stops it.
+- **`npm start`** runs it in the foreground instead and prints the sign-in link (`npm start -- --open` opens it). Ctrl+C stops it.
+- The address is always `http://127.0.0.1:7099`. Only one instance runs at a time.
 
 ## The three modes
 **Interface** — the everyday conversation. Type and press **Enter** (Shift+Enter for a new line). While COGNITION works you see a live trace of what it is actually doing: *Memory → Plan → Act → Context → Respond → Verify*, with real counts (“Reasoning — 214 tokens”, “Running Calculator”). Press **Esc** or the stop button to stop; any partial answer is kept.

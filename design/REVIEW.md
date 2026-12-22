@@ -16,7 +16,7 @@ Four directions; *Chamfer* chosen; N miter spikes fixed with a miter limit; opti
 | Code conversation (real) | Premium result: code block, table, syntax palette | Inline code inside italics inherited italic + `==` ligature → upright, ligatures off |
 | Sequential sends | Pressing Enter during a running response silently did nothing | Clear inline notice: “COGNITION is still responding. Press Esc to stop it…” |
 | Planning (real) | qwen3:4b spent 854 reasoning tokens (~25 s) planning “7^23” | Rule-based planner for unambiguous requests (no model call) |
-| Palette (WebKit) | Renders identically in the native app’s engine | — |
+| Palette (WebKit) | Renders identically in Safari’s engine | — |
 
 ## Round 2 — states, modes, sizes (fixture-backed, `screenshots/final/`)
 | Screen | Finding | Fix |

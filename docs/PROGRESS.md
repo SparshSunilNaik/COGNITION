@@ -3,7 +3,15 @@
 > Durable record for resuming work. Session started 2026-12-22 ~03:00 local time on the owner’s MacBook Air M4.
 
 ## Current milestone
-Release candidate `0.9.0-rc.1` complete and verified; handover.
+Release candidate `0.9.0-rc.2`: COGNITION is web-only (native macOS app removed) and has a public showcase with a browser-only interactive demonstration at https://sparshsunilnaik.github.io/COGNITION/. See *0.9.0-rc.2* below.
+
+## 0.9.0-rc.2 — web-only conversion and public showcase (2026-12-22)
+- **Native app removed**: `~/Applications/COGNITION.app` quit gracefully and deleted (4.2 MB); `apps/macos` (Swift shell, icon, `build.sh`, build output — 4.5 MB on disk) removed from the repository; `esbuild` (only used for the app bundle) uninstalled; native references removed from the docs. User data in `~/Library/Application Support/COGNITION` untouched.
+- **Lifecycle**: `npm run up | status | stop` (background start + browser sign-in, report, graceful stop); `npm start -- --open` unchanged. Duplicate instances are prevented by a health check plus a lock file that is validated against the running process. Fixed a shutdown path that could exit before closing databases and removing the lock.
+- **Showcase** (`site/`, Vite, base `/COGNITION/`): hero with the Chamfer wordmark drawn on, architecture explorer, memory, tools, modes, laboratory chart drawn from the exported run, privacy, getting started. Screenshots are captured from the demonstration (`site/scripts/capture-shots.mjs`); social image from the hero (`capture-og.mjs`).
+- **Interactive demonstration** (`site/demo/`): the real web client (`apps/web`) unmodified except a demo-only presence line, running against `site/src/demo/backend.ts`, which answers `fetch('/api/…')` and the cycle `EventSource` in the page. Recorded scenarios come from a real `qwen3:4b` run on a throwaway data directory with a fictional user (`site/scripts/record-demo.ts`); everything else runs COGNITION's real `decideDepth`, `rulesPlan` and `evaluateExpression` in the browser with scripted wording. CSP `connect-src 'self'`; no network requests are made for the API.
+- **Deployment**: `.github/workflows/pages.yml` builds, runs the site tests and deploys to GitHub Pages.
+- **Tests added**: `apps/server/test/web-only.test.ts` (5: packaging removal, docs, lifecycle, stale lock, unknown command); `tests/site/*` (31 per engine: base path, links, navigation, responsive at six sizes, reduced motion, axe, keyboard, demo isolation, recorded/scripted labelling, approval both ways, live calculator/calendar, Architect tabs, embedded control, personal-data scan of the build, CSP).
 
 ## Environment (verified)
 - MacBook Air M4, 24 GB, macOS 27.2.1; Node 26.15.1 (native TS type stripping); npm 11; TypeScript 7.1.2; Swift 6.4 (CLT only)

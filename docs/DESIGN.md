@@ -48,7 +48,7 @@ Final specification (`apps/web/src/components/Wordmark.tsx`):
 - **Optical sizing**: stroke 7.5 (hero), 8.5 (display), 11 (compact), 13 (rail) so visual weight is constant from the welcome screen to the navigation rail.
 - **One accent**: the lower-left chamfer of the first O is lit in Solar — light catching the instrument’s edge. Shown at display sizes only; the rail mark is monochrome (at 13 px the accent read as a rendering glitch).
 - On first load the mark is revealed left-to-right and the accent “ignites” a moment later — the one orchestrated motion moment of the product. Disabled under reduced motion.
-- The macOS app icon is the wordmark itself on a Void tile.
+- The favicon is the wordmark itself on a Void tile.
 
 ## Composition
 
@@ -66,6 +66,15 @@ Purposeful only: panel entrances (rise/drop 220–320 ms, ease-out), the trace t
 ## What NUEVA deliberately avoids
 
 Purple gradients, glowing orbs, particle fields, fake neural graphs, rounded card grids, glassmorphism stacks, ALL-CAPS tracked eyebrows, monospace labels, middle-dot metadata strings, and any number that isn’t a real measurement.
+
+## The public showcase (site/)
+
+The product site applies NUEVA at the scale of a product reveal, with the application's own tokens (`apps/web/src/styles/tokens.css`) and wordmark component:
+
+- **One choreographed arrival.** The Chamfer strokes draw on in sequence, a brief Solar/Ion chromatic split locks the mark in place like a hologram settling, the lit edge ignites, the horizon line runs out to the viewport edge, then copy and actions rise. It happens once; under reduced motion everything is simply present.
+- **Architecture, not decoration.** A perspective floor grid receding to a Solar horizon, halftone print dots at the two light sources, crop marks framing the hero, and two hairline verticals that frame the content column down the whole page. No orbs, particles or neural imagery.
+- **Semantic colour carries through.** Memory sections are lit in Ion, planning and tools in Solar; the laboratory chart is monochrome with the selected configuration in Solar.
+- **The product is the hero.** The interactive demonstration is the real client in a chamfered frame; screenshots are captured from it, never mocked.
 
 ## Visual review log
 

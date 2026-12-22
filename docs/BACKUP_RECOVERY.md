@@ -15,4 +15,4 @@ Architect → System → *Verify*, or `node apps/server/src/main.ts verify <back
 Architect → Memory → *Export* downloads `cognition-memories-<date>.json`. *Import* accepts that format; imported memories keep provenance, are marked `source: import`, capped at reliability 0.8, and anything instruction-like is held for review.
 
 ## Delete everything
-Quit COGNITION and remove `~/Library/Application Support/COGNITION`. Remove the app from `~/Applications` if installed. Nothing else is written outside these locations (the browser/WKWebView keeps only the session cookie).
+Stop COGNITION (`npm run stop`) and remove `~/Library/Application Support/COGNITION`. Nothing else is written outside the project folder and this location (the browser keeps only the session cookie and its request key).

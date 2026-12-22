@@ -3,7 +3,7 @@
 COGNITION is a local-first, model-agnostic **external cognitive architecture**: the language model is an interchangeable component, and the persistent capabilities — memory, attention, planning, permissioned action, verification, consolidation and observability — live outside it, in deterministic, testable code.
 
 ```
-┌──────────────────────────── browser / native WKWebView ────────────────────────────┐
+┌───────────────────────────────────── browser ──────────────────────────────────────┐
 │  React 19 client (apps/web)   Interface · Immersion · Architect                      │
 │  zustand store ← SSE cycle events (typed, @cognition/contracts)                      │
 └───────────────▲──────────────────────────────────────────────────────┬───────────────┘
@@ -38,7 +38,7 @@ COGNITION is a local-first, model-agnostic **external cognitive architecture**: 
 | Streaming | Server-Sent Events per cycle | One-directional, resumable (`Last-Event-ID`), works with cookies, trivial to proxy. Cycle execution is decoupled from the HTTP connection. |
 | Client | React 19 + Vite 8, no component library | Full control of the NUEVA design language; markdown, KaTeX and highlight.js are lazy-loaded. |
 | Embeddings | Ollama `nomic-embed-text` when available; exact cosine search in process | Thousands of memories need no vector database. Lexical FTS5 always works without embeddings. |
-| Packaging | Swift/AppKit shell + WKWebView + esbuild-bundled server | 4.2 MB app; no Electron; no admin rights; uses the installed Node runtime. |
+| Delivery | A local web app: the server serves the built client on `127.0.0.1:7099`; the browser is the only interface | Nothing to install or sign beyond Node and a model; one process, one port. `npm run up/stop/status` manage it, with a lock file preventing duplicates. |
 
 ## Storage layout
 
@@ -93,7 +93,7 @@ Phases that aren’t needed are skipped: a greeting is one model call and nothin
 packages/contracts   zod schemas: events, DTOs, request bodies, settings
 apps/server          kernel, memory, attention, executive, tools, providers, lab, http, auth
 apps/web             React client (views/, components/, lib/, styles/)
-apps/macos           Swift shell, icon, build script
+site/                public showcase + browser-only interactive demo (GitHub Pages); never part of the local runtime
 tests/e2e            Playwright journeys + axe accessibility audits (fixture provider)
 design/              wordmark explorations, screenshots, design review
 docs/                this documentation

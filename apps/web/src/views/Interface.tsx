@@ -15,6 +15,7 @@ function Presence() {
   const providers = useStore((s) => s.providers);
   const modelsLoaded = useStore((s) => s.modelsLoaded);
   const principal = useStore((s) => s.session?.principal);
+  const demo = useStore((s) => !!s.session?.demo);
   const p = selection ? providers.find((x) => x.id === selection.provider) : undefined;
   const connected = !!p?.ok;
   // While nothing is connected there is no event to wait for, so re-check gently until a model appears.
@@ -23,6 +24,12 @@ function Presence() {
     const t = setInterval(() => void useStore.getState().loadModels(true), 8000);
     return () => clearInterval(t);
   }, [modelsLoaded, connected]);
+  if (demo)
+    return (
+      <p className="welcome__presence">
+        Interactive demonstration. Answers are <strong>recordings</strong> of COGNITION running {selection?.model ?? 'a local model'} on a laptop, or <strong>scripted</strong>; no AI runs in your browser.
+      </p>
+    );
   if (!modelsLoaded) return <p className="welcome__presence">Checking for local models…</p>;
   if (!p || !p.ok) {
     const ollama = providers.find((x) => x.kind === 'ollama');
