@@ -22,7 +22,7 @@ Semantic search adds one local embedding call for the query (Ollama `nomic-embed
 ## Cognitive orchestration overhead
 COGNITION’s own work per cycle (`usage.overheadMs` = total − model inference − tool time), real model `qwen3:4b`:
 - First real-model checks: **8 ms** (direct greeting) and **18 ms** (deliberate: planning, calculator, verification, consolidation).
-- Laboratory run, 64 cycles: see `docs/LABORATORY.md` (per-configuration mean overhead).
+- Laboratory run, 64 real cycles (mean time outside model inference and tools, *including* retrieval/embedding): A 1 ms · B 491 ms · C 71 ms · D 66 ms. Without retrieval the kernel’s own bookkeeping is single-digit milliseconds; the embedding call dominates what remains.
 
 Model inference dominates every response: `qwen3:4b` is a reasoning model that generates ~200–900 reasoning tokens before answering at ~34 tokens/s on this machine, so typical answers take 6–40 s. The interface reports this honestly as “Reasoning — N tokens”. The rule-based planner removes the planning model call (≈ 10–25 s) for unambiguous arithmetic, date and memory requests.
 

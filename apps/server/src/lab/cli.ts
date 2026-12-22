@@ -23,8 +23,10 @@ async function main() {
   const { url } = (await claim.json()) as { url: string };
   const r = await fetch(url, { redirect: 'manual' });
   const cookie = (r.headers.get('set-cookie') ?? '').split(';')[0];
-  const sess = (await (await fetch(`${base}/api/session`, { headers: { cookie } })).json()) as { csrf: string };
-  const headers = { cookie, 'content-type': 'application/json', 'x-cognition-csrf': sess.csrf, origin: base };
+  // The request key is delivered only in the sign-in redirect's fragment.
+  const key = (r.headers.get('location') ?? '').split('#k=')[1];
+  if (!key) throw new Error(r.headers.get('location')?.includes('auth=locked') ? 'COGNITION is locked by a guest session. Unlock it with the passphrase first.' : 'Sign-in failed.');
+  const headers = { cookie, 'content-type': 'application/json', 'x-cognition-csrf': key, origin: base };
   const body = {
     provider: opt('provider', 'ollama'),
     model: opt('model'),
@@ -41,7 +43,7 @@ async function main() {
   let last = '';
   for (;;) {
     await new Promise((res) => setTimeout(res, 3000));
-    const run = (await (await fetch(`${base}/api/lab/runs/${started.id}`, { headers: { cookie } })).json()) as {
+    const run = (await (await fetch(`${base}/api/lab/runs/${started.id}`, { headers })).json()) as {
       status: string;
       progress: { done: number; total: number; current: string | null } | null;
       summary: Record<string, unknown>[];

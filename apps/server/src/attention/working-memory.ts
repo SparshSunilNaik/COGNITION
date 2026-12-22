@@ -1,7 +1,7 @@
 import type { MemoryDTO, MemoryHit } from '@cognition/contracts';
 import type { Candidate } from '../memory/retrieval.ts';
 import type { ChatMessage } from '../providers/types.ts';
-import { fenceUntrusted } from '../security/content.ts';
+import { fenceUntrusted, neutralizeInstructions } from '../security/content.ts';
 import { clamp } from '../util.ts';
 
 /** Per-model characters-per-token ratio, calibrated from provider-reported prompt token counts. */
@@ -120,6 +120,8 @@ export function selectMemories(
 
 export function memoryLine(m: MemoryDTO): string {
   const when = new Date(m.updatedAt).toISOString().slice(0, 10);
+  const clean = (t: string) => neutralizeInstructions(t).text;
+  m = { ...m, content: clean(m.content), title: clean(m.title), situation: m.situation && clean(m.situation), outcome: m.outcome && clean(m.outcome), actions: m.actions.map(clean) };
   const prov = `${m.kind}, ${m.origin === 'observed' ? 'stated by user' : 'interpreted'}, ${m.source}, ${when}`;
   if (m.kind === 'episodic') {
     const parts = [m.situation && `situation: ${m.situation}`, m.actions.length && `actions: ${m.actions.join('; ')}`, m.outcome && `outcome: ${m.outcome}`]
@@ -190,7 +192,7 @@ export function assembleContext(input: AssembleInput): AssembledContext {
     for (const s of input.memories) items.push({ kind: 'memory', ref: s.memory.id, tokens: input.estimate(memoryLine(s.memory)), included: true, reason: `attention score ${s.score.toFixed(2)}` });
   }
   if (input.toolResults.length) {
-    const b = fenceUntrusted('tool_results', input.toolResults.map((r) => JSON.stringify({ tool: r.tool, ok: r.ok, result: r.output })).join('\n'));
+    const b = fenceUntrusted('tool_results', neutralizeInstructions(input.toolResults.map((r) => JSON.stringify({ tool: r.tool, ok: r.ok, result: r.output })).join('\n')).text);
     blocks.push(b);
     items.push({ kind: 'tools', ref: input.toolResults.map((r) => r.tool).join(', '), tokens: input.estimate(b), included: true, reason: 'results of executed plan steps' });
   }
