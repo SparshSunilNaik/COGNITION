@@ -10,7 +10,7 @@ It exists to make one question testable: **can a smaller model become measurably
 
 > **Website and interactive demo: [sparshsunilnaik.github.io/COGNITION](https://sparshsunilnaik.github.io/COGNITION/)** — explore the interface in your browser, no install.
 
-> **Status: `0.9.0-rc.2` — release candidate.** Built and verified on a MacBook Air (M4, 24 GB) with Ollama `qwen3:4b`. See [Known limitations](docs/KNOWN_LIMITATIONS.md) and [Release notes](docs/RELEASE_NOTES.md) for what is and isn’t verified.
+> **Status: `1.0.0` — released, in maintenance mode.** Built and verified on a MacBook Air (M4, 24 GB) with Ollama `qwen3:4b`. See the [release notes](docs/RELEASE_NOTES.md) for what is implemented and how each part was verified, and [Known limitations](docs/KNOWN_LIMITATIONS.md) for what isn’t.
 
 ## What it does
 

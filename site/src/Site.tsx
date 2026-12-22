@@ -4,7 +4,7 @@ import { LabChart } from './LabChart';
 
 const REPO = 'https://github.com/SparshSunilNaik/COGNITION';
 const DOC = (p: string) => `${REPO}/blob/main/${p}`;
-const VERSION = '0.9.0-rc.2';
+const VERSION = '1.0.0';
 const shot = (name: string) => new URL(`./assets/shots/${name}.jpg`, import.meta.url).href;
 
 const SECTIONS = [
@@ -160,7 +160,7 @@ function Hero() {
       <div className="wrap hero__inner">
         <p className="hero__kicker readout">
           <span className="tick tick--solar" aria-hidden="true" />
-          Release candidate {VERSION}, source on GitHub
+          Version {VERSION}, source on GitHub
         </p>
         <h1 id="hero-title" className="sr-only">
           COGNITION — Beyond the model.
@@ -827,7 +827,7 @@ function Closing() {
       </div>
       <footer className="footer wrap">
         <p className="readout">
-          COGNITION {VERSION} is a release candidate. No license has been chosen yet, so all rights are reserved by the author.
+          COGNITION {VERSION}. No license has been chosen yet, so all rights are reserved by the author.
         </p>
         <p className="readout">This site uses no cookies, analytics or trackers.</p>
       </footer>

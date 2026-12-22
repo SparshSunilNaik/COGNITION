@@ -1,6 +1,6 @@
 # Known limitations
 
-Honest list, as of `0.9.0-rc.2`.
+Honest list, as of `1.0.0`. The owner accepted these limitations for the 1.0 release; they are documented, not resolved. Voice input setup and microphone selection, live MLX/LM Studio verification, live Universal Brain integration, Windows verification, a manual VoiceOver pass and further laboratory experiments are outside the 1.0 scope.
 
 ## Verification status
 - **Platform:** verified on macOS 27.2 (Apple Silicon, M4) only. Linux and Windows are *expected* to run the server and web client (portable Node + SQLite, no native modules) but have **not** been verified; the CI workflow includes Ubuntu runners whose results are the only evidence. The Windows 11 laptop in the brief was not accessed.

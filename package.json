@@ -1,7 +1,7 @@
 {
   "name": "cognition",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "COGNITION — a local-first, model-agnostic external cognitive architecture. Beyond the model.",
   "type": "module",
   "workspaces": [

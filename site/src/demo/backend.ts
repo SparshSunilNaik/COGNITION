@@ -20,7 +20,7 @@ type Json = any; // recorded API payloads; their shapes are the server's own DTO
 type Ev = Record<string, Json>;
 
 const rec = recording as Json;
-const VERSION = '0.9.0-rc.2';
+const VERSION = '1.0.0';
 const RECORDED_MODEL = `${rec.model} (recorded)`;
 
 // ── ids ──────────────────────────────────────────────────────────────────────

@@ -3,7 +3,12 @@
 > Durable record for resuming work. Session started 2026-12-22 ~03:00 local time on the owner’s MacBook Air M4.
 
 ## Current milestone
-Release candidate `0.9.0-rc.2`: COGNITION is web-only (native macOS app removed) and has a public showcase with a browser-only interactive demonstration at https://sparshsunilnaik.github.io/COGNITION/. See *0.9.0-rc.2* below.
+**`1.0.0` released (2026-12-22). The project is in maintenance mode**: no further feature development, design iterations or optional integrations. Release notes, verification table and accepted limitations: `docs/RELEASE_NOTES.md`; open limitations: `docs/KNOWN_LIMITATIONS.md`.
+
+## 1.0.0 — release verification (2026-12-22)
+- Typecheck and builds pass; server 153/153; app end-to-end 44/44 (Chromium + WebKit, axe); `npm run test:real` 2/2 (qwen3:4b); `npm audit` 0; showcase/demo suite 58 passed + 4 skipped (local build, with private-term scan) and again against the deployed site.
+- Security audit: loopback-only listener; unauthenticated 401, foreign Host 421, cross-site write 403; security headers present; tracked files contain no secrets (only fake keys inside redaction tests), no personal data, no databases/tokens and no native-app remnants. No open critical/high findings.
+- Version metadata 1.0.0 (server `APP_VERSION`, root `package.json`, site, demo).
 
 ## 0.9.0-rc.2 — web-only conversion and public showcase (2026-12-22)
 - **Native app removed**: `~/Applications/COGNITION.app` quit gracefully and deleted (4.2 MB); `apps/macos` (Swift shell, icon, `build.sh`, build output — 4.5 MB on disk) removed from the repository; `esbuild` (only used for the app bundle) uninstalled; native references removed from the docs. User data in `~/Library/Application Support/COGNITION` untouched.

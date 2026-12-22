@@ -20,7 +20,7 @@ export interface AppConfig {
 }
 
 export const DEFAULT_PORT = 7099;
-export const APP_VERSION = '0.9.0-rc.2';
+export const APP_VERSION = '1.0.0';
 
 export function defaultHome(): string {
   const h = os.homedir();
