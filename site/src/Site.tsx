@@ -375,12 +375,9 @@ function Demo() {
           ))}
         </div>
         <div className="demo__device" data-reveal>
-          <div className="demo__chrome">
-            <span className="demo__dot" aria-hidden="true" />
-            <span className="readout">COGNITION, interactive demonstration</span>
-            <a className="demo__open readout" href={demoUrl()} target="_blank" rel="noopener">
-              Open full screen <span aria-hidden="true">↗</span>
-            </a>
+          <div className="demo__chrome" aria-hidden="true">
+            <span className="demo__dot" />
+            <span className="readout">{current ? SCENARIOS.find((x) => x.id === current)?.label : 'Choose a scenario, or type your own message'}</span>
           </div>
           <div className="demo__screen">
             {load ? (
@@ -740,7 +737,7 @@ function Code({ lines }: { lines: [string, string?][] }) {
         {lines.map(([c, note], i) => (
           <span key={i} className="code__line">
             <span className="code__prompt" aria-hidden="true">
-              $
+              {c.startsWith('  ') ? ' ' : '$'}
             </span>
             <code>{c}</code>
             {note && <span className="code__note"># {note}</span>}
@@ -773,7 +770,7 @@ function Start() {
             <h3>
               <span className="steps__n readout">2</span>Get COGNITION
             </h3>
-            <Code lines={[[`git clone ${REPO}.git`], ['cd COGNITION'], ['npm install'], ['npm run build']]} />
+            <Code lines={[['git clone \\'], [`  ${REPO}.git`], ['cd COGNITION'], ['npm install'], ['npm run build']]} />
           </li>
           <li data-reveal>
             <h3>
