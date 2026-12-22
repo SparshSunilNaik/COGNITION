@@ -8,6 +8,8 @@ Target: WCAG 2.1 AA (with WCAG 2.2 focus and target-size guidance).
 Issues found by the audits and fixed:
 - *label-content-name-mismatch* (WCAG 2.5.3): the Conversations button’s accessible name didn’t start with its visible text → removed the override, added `aria-keyshortcuts`.
 - *nested-interactive*: palette options contained delete buttons → options are now pure options; deleting the selected conversation is a footer action with confirmation (and ⌘⌫).
+- *scrollable-region-focusable*: Architect detail panes scroll but weren’t keyboard-reachable → labelled focusable regions.
+- Focus bounce (found by CI): dialogs restored focus to the element behind them on every re-render, so keystrokes could go to the wrong control → fixed; regression-tested.
 
 ## Keyboard
 - Skip link is the first tab stop and moves focus to the main region (tested).

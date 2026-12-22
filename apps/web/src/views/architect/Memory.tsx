@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { MemoryDTO, MemoryHit } from '@cognition/contracts';
-import { api, del, patch, post } from '../../lib/api';
+import { api, del, patch, post, withKey } from '../../lib/api';
 import { useStore } from '../../lib/store';
 import { dateTime, num, pct, plural, relative } from '../../lib/format';
 import { useApi, Section, Explain, KV, Empty, ErrorNote, StatusChip, ConfirmButton, Notice, errorText, useBusy } from './kit';
@@ -780,7 +780,7 @@ export default function Memory() {
                 if (f) void importFile(f);
               }}
             />
-            <a className="btn btn--small" href="/api/memories/export" download>
+            <a className="btn btn--small" href={withKey('/api/memories/export')} download>
               Export
             </a>
             <button className="btn btn--small" disabled={busy === 'reindex'} onClick={() => void reindex()}>

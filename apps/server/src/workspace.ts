@@ -247,9 +247,12 @@ export class WorkspaceManager {
   private ownerWs: Workspace | null = null;
   private guests = new Map<string, Workspace>();
 
-  constructor(home: string, embedder: Embedder | null) {
+  private isRegistered: (space: string) => boolean;
+
+  constructor(home: string, embedder: Embedder | null, isRegistered: (space: string) => boolean = () => true) {
     this.home = home;
     this.embedder = embedder;
+    this.isRegistered = isRegistered;
   }
 
   owner(): Workspace {
@@ -268,6 +271,8 @@ export class WorkspaceManager {
   guest(spaceId: string): Workspace {
     let ws = this.guests.get(spaceId);
     if (!ws) {
+      // Never (re)create storage for a space that has ended — a late request must not resurrect it.
+      if (!this.isRegistered(spaceId)) throw Object.assign(new Error('This guest session has ended'), { code: 'guest_ended' });
       ws = new Workspace({ id: spaceId, kind: 'guest', file: this.guestFile(spaceId), filesRoot: null, embedder: this.embedder });
       ws.recover();
       this.guests.set(spaceId, ws);

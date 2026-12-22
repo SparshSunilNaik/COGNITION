@@ -1,7 +1,7 @@
 import type { MemoryDTO, MemoryKind, MemoryOrigin, MemorySource, MemoryStatus, Retention } from '@cognition/contracts';
 import { type DB, tx } from '../db/database.ts';
 import { detectInjection, detectSecrets, isSensitive } from '../security/content.ts';
-import { newId, normalizeWhitespace, now, safeJson, sha256 } from '../util.ts';
+import { newId, normalizeWhitespace, now, safeJson, sha256, trimEndChars } from '../util.ts';
 
 export interface MemoryInput {
   kind: MemoryKind;
@@ -63,7 +63,7 @@ interface Row {
 }
 
 export function contentHash(text: string): string {
-  return sha256(normalizeWhitespace(text.toLowerCase()).replace(/[.!?]+$/, ''));
+  return sha256(trimEndChars(normalizeWhitespace(text.toLowerCase()), '.!?'));
 }
 
 /**
@@ -71,7 +71,7 @@ export function contentHash(text: string): string {
  * "My favourite colour is teal" → { key: "user:favorite color", value: "teal" }.
  */
 export function extractSubject(text: string): { key: string; value: string } | null {
-  const t = normalizeWhitespace(text).replace(/[.!]+$/, '');
+  const t = trimEndChars(normalizeWhitespace(text.slice(0, 2000)), '.!');
   const norm = (s: string) =>
     s
       .toLowerCase()

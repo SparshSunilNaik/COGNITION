@@ -96,3 +96,10 @@ export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
     );
   });
 }
+
+/** Removes trailing characters from `chars` in linear time (regexes like /[.!]+$/ are quadratic on long runs). */
+export function trimEndChars(s: string, chars: string): string {
+  let end = s.length;
+  while (end > 0 && chars.includes(s[end - 1])) end--;
+  return s.slice(0, end);
+}

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { useStore } from './lib/store';
-import { onUnauthorized } from './lib/api';
+import { ApiError, onUnauthorized, post, setKey } from './lib/api';
+import { useState } from 'react';
 import { TopRail } from './components/TopRail';
 import { Interface } from './views/Interface';
 import { Immersion } from './views/Immersion';
@@ -17,17 +18,71 @@ function parseHash(hash: string): { mode: 'interface' | 'immersion' | 'architect
   return { mode: 'interface', id: null, tab: null };
 }
 
-function Locked() {
-  const expired = new URLSearchParams(location.search).get('auth') === 'expired';
+function Unlock() {
+  const [pass, setPass] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await post<{ csrf: string }>('/api/auth/unlock', { passphrase: pass });
+      setKey(r.csrf);
+      location.replace('/#/');
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Couldn’t unlock. Try again.');
+      setBusy(false);
+    }
+  };
+  return (
+    <form
+      className="form unlock"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <div className="field">
+        <label htmlFor="unlock-pass">Owner passphrase</label>
+        <input id="unlock-pass" className="input" type="password" autoComplete="current-password" autoFocus value={pass} onChange={(e) => setPass(e.target.value)} aria-invalid={!!error} />
+      </div>
+      {error && (
+        <p className="field-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="form__actions">
+        <button type="submit" className="btn btn--primary" disabled={busy || !pass}>
+          {busy ? 'Unlocking…' : 'Unlock'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function Locked({ locked }: { locked: boolean }) {
+  const params = new URLSearchParams(location.search);
+  const expired = params.get('auth') === 'expired';
+  const guestLocked = locked || params.get('auth') === 'locked';
   return (
     <main className="locked">
       <h1 className="locked__mark">
         <Wordmark size="display" />
       </h1>
-      <p className="locked__lead">{expired ? 'That sign-in link has expired or was already used.' : 'COGNITION is locked.'}</p>
-      <p className="locked__body">
-        Open it from the COGNITION app, or run <code>npm start</code> in the project folder (or <code>node apps/server/src/main.ts open</code> if it’s already running). Sign-in links are single-use and only work on this computer.
-      </p>
+      {guestLocked ? (
+        <>
+          <p className="locked__lead">A guest session is in progress.</p>
+          <p className="locked__body">Enter the owner passphrase to return to your workspace. Unlocking ends the guest session and erases what was said in it.</p>
+          <Unlock />
+        </>
+      ) : (
+        <>
+          <p className="locked__lead">{expired ? 'That sign-in link has expired or was already used.' : 'COGNITION is locked.'}</p>
+          <p className="locked__body">
+            Open it from the COGNITION app, or run <code>npm start</code> in the project folder (or <code>node apps/server/src/main.ts open</code> if it’s already running). Sign-in links are single-use and only work on this computer.
+          </p>
+        </>
+      )}
     </main>
   );
 }
@@ -121,7 +176,7 @@ export function App() {
       </main>
     );
   }
-  if (!authed) return <Locked />;
+  if (!authed) return <Locked locked={!!session.locked} />;
 
   return (
     <div className={`app app--${mode}`} data-principal={session.principal}>

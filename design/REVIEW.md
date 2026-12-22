@@ -28,5 +28,14 @@ Four directions; *Chamfer* chosen; N miter spikes fixed with a miter limit; opti
 | Palette | Fast typing + Enter could open a stale result | Results recomputed from the live input value in the key handler |
 | Accessibility audit | Label-in-name mismatch; nested interactive elements in the palette | Fixed (see `docs/ACCESSIBILITY.md`) |
 
-## Round 3 — Architect workspace
-See the Architect section below (filled after review of the tab implementations).
+## Round 3 — Architect workspace and first-run (`screenshots/final/`)
+| Screen | Finding | Fix |
+| --- | --- | --- |
+| Memory explorer | Holds the standard: hairline structure, condensed readouts, Ion only for memory semantics, honest *What it does / Limits* | — |
+| Laboratory | Dense tables ghosted through the translucent sticky tab bar (read as overlapping text) | Opaque tab bar (no decorative glass); sticky task headers offset below it |
+| Laboratory | Long-context description still said “2,048-token context” after the task changed | Corrected to the prompt-budget wording |
+| Cycles (real qwen3:4b data) | Shows 36 s inference vs 8 ms orchestration overhead with the full timeline — the clearest evidence of the architecture | — |
+| Model picker | **Clipped by the composer’s own chamfer** (popover inside a clip-path frame); the e2e test passed because clipped elements still count as “visible” | Chamfer drawn on pseudo-element layers; regression test uses hit-testing (clip-path clips it too) and fails without the fix |
+| First run, no model | Truthful amber setup notice, “No model connected”, “Connect a model to start” — but starters still looked clickable and the user had to find “Check again” | Starters disabled until a model is connected; gentle 8 s re-check only while disconnected (no event exists to wait for) |
+| Guest welcome | Architect hidden, caution-toned *Guest session* chip, one-sentence isolation promise, adapted placeholder | — |
+| Palette (CI, macOS) | Keystrokes could land in the composer behind the palette: the dialog’s focus effect re-ran on every render and restored focus to the opener | Focus effect runs only on open/close (+ regression tests repeated 5×) |

@@ -13,6 +13,9 @@ import './styles/overlays.css';
 import './styles/immersion.css';
 import './styles/architect.css';
 import { App } from './App';
+import { adoptKeyFromLocation } from './lib/api';
+
+adoptKeyFromLocation();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

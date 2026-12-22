@@ -9,7 +9,7 @@ Honest list, as of `0.9.0-rc.1`.
 - **Laboratory:** one repetition per (task × configuration) on one model; results are indicative, not statistically conclusive.
 
 ## Product limitations
-- **Voice input** needs a local whisper.cpp server and a speech model you download yourself; none is bundled or downloaded automatically. Read-aloud uses on-device system voices and works out of the box.
+- **Voice input** needs a local whisper.cpp server and a speech model you download yourself; none is bundled or downloaded automatically. The COGNITION side of the path (push-to-talk capture → 16 kHz WAV → local endpoint, with clear errors) is verified; a full transcription round-trip is not, because no real speech model is installed (the bundled whisper.cpp test stub hangs during Metal initialisation). Microphone **device selection** is not implemented — the system default input is used. Read-aloud uses on-device system voices and works out of the box.
 - **Attachments** are text only (the installed model is text-only); images and PDFs are rejected with an explanation.
 - **Reasoning latency:** `qwen3:4b` reasons before answering (often 6–40 s per answer on a MacBook Air). Non-reasoning models respond faster.
 - **Planning** is sequential and bounded (≤ 5 steps); steps don’t pass outputs to one another. Learned procedures are literal recordings, not generalised.

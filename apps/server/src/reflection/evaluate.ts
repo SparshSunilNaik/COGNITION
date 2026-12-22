@@ -1,3 +1,4 @@
+import { trimEndChars } from '../util.ts';
 /**
  * Deterministic outcome evaluation. Every check is computed from observable evidence (tool
  * results, constraints, the answer text). Model self-assessment is never used as proof.
@@ -93,7 +94,7 @@ export function evaluateOutcome(input: EvaluationInput): { verdict: 'pass' | 'wa
     }
     const end = c.match(/\b(?:end|finish) (?:every|each|your|all)?\s*(?:answer|response|reply|message)s? with\s+["“']([^"”']{1,40})["”']/i);
     if (end) {
-      const ok = answer.replace(/[\s.!]+$/, '').toLowerCase().endsWith(end[1].toLowerCase().replace(/[.!]+$/, ''));
+      const ok = trimEndChars(answer, ' \n\t.!').toLowerCase().endsWith(trimEndChars(end[1].toLowerCase(), '.!'));
       checks.push({ name: 'required closing', ok, detail: ok ? `Ends with “${end[1]}”` : `Does not end with “${end[1]}”`, severity: 'fail', correction: `End the answer with exactly “${end[1]}”.` });
     }
     const never = c.match(/\b(?:never|don['’]t|do not) (?:use|say|mention|write) (?:the word )?["“']([^"”']{1,40})["”']/i);

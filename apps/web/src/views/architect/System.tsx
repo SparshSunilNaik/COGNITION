@@ -114,7 +114,7 @@ function Overview() {
     >
       <Explain
         what="A snapshot of the local service: process health, database sizes and integrity, provider status, the embedder, memory totals, and the most recent failures."
-        limits="It doesn’t update on its own; refresh to take a new snapshot. Event-loop delay is sampled with a 20 ms timer, so an idle service reads about 20 ms and only the excess means the service was busy. Memory figures cover the COGNITION process, not the model server."
+        limits="It doesn’t update on its own; refresh to take a new snapshot. Event-loop delay is how long the service was blocked beyond its 10 ms sampling interval; near zero means it is responsive. Memory figures cover the COGNITION process, not the model server."
       />
       {error && <ErrorNote error={error} onRetry={() => void refresh()} />}
       {d && (

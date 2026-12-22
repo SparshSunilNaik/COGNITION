@@ -13,8 +13,16 @@ export async function claimUrl(): Promise<string> {
 }
 
 /** Signs a browser page in as the owner using the same single-use flow as the launcher. */
+export const TEST_PASSPHRASE = 'correct horse battery';
+
 export async function signIn(page: Page, hash = '#/'): Promise<void> {
   await page.goto(await claimUrl());
+  // If an earlier test left a guest session active, sign-in is (correctly) locked: unlock first.
+  if (page.url().includes('auth=locked')) {
+    const r = await page.request.post('/api/auth/unlock', { data: { passphrase: TEST_PASSPHRASE }, headers: { origin: base() } });
+    if (!r.ok()) throw new Error(`unlock failed: ${r.status()} ${await r.text()}`);
+    await page.goto(await claimUrl());
+  }
   await page.waitForURL(/127\.0\.0\.1:\d+\/(#.*)?$/);
   if (hash !== '#/') await page.goto(`/${hash}`);
   await page.locator('.rail, .welcome, .immersion').first().waitFor();
@@ -25,8 +33,10 @@ export async function ownerApi() {
   const url = await claimUrl();
   const claim = await fetch(url, { redirect: 'manual' });
   const cookie = (claim.headers.get('set-cookie') ?? '').split(';')[0];
-  const sess = (await (await fetch(`${base()}/api/session`, { headers: { cookie } })).json()) as { csrf: string };
-  const headers = { cookie, 'content-type': 'application/json', 'x-cognition-csrf': sess.csrf, origin: base() };
+  // The request key arrives only in the redirect fragment, exactly as the browser receives it.
+  const key = (claim.headers.get('location') ?? '').split('#k=')[1];
+  if (!key) throw new Error(`sign-in did not deliver a key (${claim.headers.get('location')})`);
+  const headers = { cookie, 'content-type': 'application/json', 'x-cognition-csrf': key, origin: base() };
   const call = async (method: string, p: string, body?: unknown) => {
     const r = await fetch(`${base()}${p}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     const text = await r.text();

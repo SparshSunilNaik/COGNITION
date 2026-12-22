@@ -79,7 +79,7 @@ export class App {
       const provider = s.defaultProvider === 'fixture' ? 'fixture' : 'ollama';
       return { provider, model: provider === 'fixture' ? 'fixture-reader' : s.embeddingModel };
     });
-    this.workspaces = new WorkspaceManager(config.home, this.embedder);
+    this.workspaces = new WorkspaceManager(config.home, this.embedder, (space) => this.auth.guestSpaceExists(space));
     this.brain = new BrainAdapter(() => this.settings.get().universalBrain);
     this.tools = new ToolRegistry();
     registerBuiltinTools(this.tools);
@@ -126,6 +126,21 @@ export class App {
     void maybeCompress(ws, conversationId, { provider, model, contextTokens: this.settings.get().contextTokens, estimate: (s) => this.estimator.estimate(s, model) })
       .catch((err) => this.logger.warn('compression failed', { err: (err as Error).message }))
       .finally(() => this.compressing.delete(key));
+  }
+
+  /** Cancels running guest cycles and deletes every guest space (used when the owner unlocks). */
+  private endAllGuestSpaces(reason: string) {
+    for (const g of this.auth.guestSpaces()) {
+      try {
+        const gws = this.workspaces.guest(g.id);
+        for (const cyc of gws.db.prepare("SELECT id FROM cycles WHERE status IN ('running','awaiting_approval')").all() as { id: string }[]) this.kernel.cancel(gws, cyc.id, reason);
+      } catch {
+        /* space already gone */
+      }
+      this.auth.revokeGuestSpace(g.id);
+      this.workspaces.destroyGuest(g.id);
+      this.auth.deleteGuestSpaceRecord(g.id);
+    }
   }
 
   private runMaintenance() {
@@ -189,13 +204,16 @@ export class App {
       const { route, params } = m;
 
       const cookies = parseCookies(req.headers.cookie);
-      const session = this.auth.lookup(cookies[SESSION_COOKIE]);
+      // Browsers send 127.0.0.1 cookies to every local port, so the cookie alone must never be enough.
+      // Every authenticated request also carries the per-session key, which only our own origin holds
+      // (delivered once in a URL fragment, kept in origin-scoped storage). GETs from EventSource and
+      // download links may pass it as ?key=.
+      const cookieSession = this.auth.lookup(cookies[SESSION_COOKIE]);
+      const headerKey = req.headers['x-cognition-csrf'];
+      const key = typeof headerKey === 'string' ? headerKey : req.method === 'GET' ? (url.searchParams.get('key') ?? undefined) : undefined;
+      const session = cookieSession && key && this.auth.keyMatches(cookieSession, key) ? cookieSession : null;
+      if (route.opts.access !== 'public' && cookieSession && !session) throw new HttpError(403, 'csrf', 'Missing or invalid request key — open COGNITION again to sign in');
       this.authorize(route.opts, session);
-      const mutating = req.method !== 'GET' && req.method !== 'HEAD';
-      if ((route.opts.csrf ?? mutating) && route.opts.access !== 'public') {
-        const token = req.headers['x-cognition-csrf'];
-        if (!session || typeof token !== 'string' || token !== session.csrf) throw new HttpError(403, 'csrf', 'Missing or invalid CSRF token');
-      }
 
       const ctx: Ctx = {
         req,
@@ -233,6 +251,7 @@ export class App {
     const code = (err as { code?: string })?.code;
     if (code === 'secret_detected' || code === 'invalid_import') return new HttpError(400, code, (err as Error).message);
     if (code === 'busy') return new HttpError(409, code, (err as Error).message);
+    if (code === 'guest_ended') return new HttpError(401, 'unauthenticated', (err as Error).message);
     if (code === 'provider_unreachable' || code === 'model_not_found') return new HttpError(400, code, (err as Error).message);
     return new HttpError(500, 'internal_error', 'Internal error');
   }
@@ -247,6 +266,8 @@ export class App {
   /** The single place where a session is mapped to storage. Guests can only ever reach their own space. */
   workspaceFor(session: Session | null): Workspace {
     if (!session) throw new HttpError(401, 'unauthenticated', 'Not signed in');
+    // Re-check: the session may have been revoked while this request's body was still arriving.
+    if (!this.auth.stillValid(session.idHash)) throw new HttpError(401, 'unauthenticated', 'This session has ended');
     if (session.principal === 'owner') return this.workspaces.owner();
     if (!session.guestSpace) throw new HttpError(403, 'forbidden', 'Guest session without a space');
     return this.workspaces.guest(session.guestSpace);
@@ -281,17 +302,24 @@ export class App {
 
     r.get('/api/health', pub, () => ({ ok: true, app: 'cognition', version: APP_VERSION }));
 
+    // Reveals nothing without the origin-bound key: a stolen cookie reads as signed out.
     r.get('/api/session', pub, (c) => ({
       authenticated: !!c.session,
       principal: c.session?.principal ?? null,
-      csrf: c.session?.csrf ?? null,
       guestSpace: c.session?.guestSpace ?? null,
       passphraseSet: c.session ? this.auth.hasPassphrase() : null,
+      locked: this.auth.isLocked(),
       version: APP_VERSION,
     }));
 
     r.get('/auth/claim', pub, (c) => {
       const code = c.url.searchParams.get('code') ?? '';
+      if (this.auth.isLocked()) {
+        this.auth.consumeClaimCode(code);
+        c.res.writeHead(302, { ...SECURITY_HEADERS, Location: '/?auth=locked', 'Cache-Control': 'no-store' });
+        c.res.end();
+        return;
+      }
       const result = this.auth.redeemClaimCode(code);
       if (!result) {
         c.res.writeHead(302, { ...SECURITY_HEADERS, Location: '/?auth=expired', 'Cache-Control': 'no-store' });
@@ -299,8 +327,23 @@ export class App {
         return;
       }
       this.auth.audit('owner', 'session.claimed');
-      c.res.writeHead(302, { ...SECURITY_HEADERS, 'Set-Cookie': sessionCookie(result.token, 30 * 86_400_000), Location: '/', 'Cache-Control': 'no-store' });
+      // The key travels in the fragment: never sent to any server, read once by our own page.
+      c.res.writeHead(302, { ...SECURITY_HEADERS, 'Set-Cookie': sessionCookie(result.token, 30 * 86_400_000), Location: `/#k=${result.session.csrf}`, 'Cache-Control': 'no-store' });
       c.res.end();
+    });
+
+    // While a guest session is active, sign-in links cannot create an owner session; the passphrase can.
+    r.post('/api/auth/unlock', { access: 'public', csrf: false }, async (c) => {
+      const b = await c.body(UnlockBody);
+      const v = this.auth.verifyPassphrase(b.passphrase);
+      if (v.retryAfterMs) throw new HttpError(429, 'rate_limited', `Too many attempts. Try again in ${Math.ceil(v.retryAfterMs / 1000)}s`);
+      if (!v.ok) throw new HttpError(403, 'wrong_passphrase', 'That passphrase is incorrect');
+      this.endAllGuestSpaces('Owner unlocked COGNITION');
+      this.auth.setLocked(false);
+      const s = this.auth.createSession('owner', null);
+      this.setSession(c.res, s.token, 'owner');
+      this.auth.audit('owner', 'unlocked');
+      return { principal: 'owner', csrf: s.session.csrf };
     });
 
     r.post('/api/auth/claim-code', { access: 'public', csrf: false }, (c) => {
@@ -336,8 +379,10 @@ export class App {
       }
       const space = this.auth.newGuestSpace();
       this.workspaces.guest(space);
-      // The owner session in this browser ends; only the passphrase brings it back.
-      this.auth.revoke(c.session!.idHash);
+      // Every owner session ends (not just this browser's) and sign-in links stop working until the
+      // passphrase is entered, so neither another tab nor relaunching the app returns to the owner.
+      this.auth.revokeAllOwnerSessions();
+      this.auth.setLocked(true);
       const s = this.auth.createSession('guest', space);
       this.setSession(c.res, s.token, 'guest');
       this.auth.audit('owner', 'guest.entered', { space });
@@ -357,6 +402,7 @@ export class App {
       this.auth.revokeGuestSpace(space);
       this.workspaces.destroyGuest(space);
       this.auth.deleteGuestSpaceRecord(space);
+      this.auth.setLocked(false);
       const s = this.auth.createSession('owner', null);
       this.setSession(c.res, s.token, 'owner');
       this.auth.audit('owner', 'guest.exited', { space });
@@ -607,7 +653,8 @@ export class App {
       const { provider, model } = await this.resolveModel(ws, undefined, undefined, obj.conversationId);
       return this.kernel.start(ws, {
         conversationId: obj.conversationId,
-        content: `Continue the objective: ${obj.title}`,
+        // Fixed text: the objective title was written by the model and must never pose as the user's words.
+        content: 'Continue the interrupted objective.',
         attachments: [],
         depth: 'deliberate',
         provider,

@@ -11,7 +11,7 @@ import type {
   ProviderHealth,
   Usage,
 } from '@cognition/contracts';
-import { ApiError, api, get, post, setCsrf } from './api';
+import { ApiError, api, get, post, withKey } from './api';
 
 export type Mode = 'interface' | 'immersion' | 'architect';
 export type PhaseKey = 'context' | 'memory' | 'plan' | 'act' | 'respond' | 'verify';
@@ -55,8 +55,8 @@ export interface LiveCycle {
 export interface SessionInfo {
   authenticated: boolean;
   principal: 'owner' | 'guest' | null;
-  csrf: string | null;
   guestSpace: string | null;
+  locked?: boolean;
   passphraseSet: boolean | null;
   version: string;
 }
@@ -291,7 +291,6 @@ export const useStore = create<State & Actions>((set, getState) => ({
   async loadSession() {
     try {
       const s = await get<SessionInfo>('/api/session');
-      setCsrf(s.csrf);
       set({ session: s, sessionError: null });
     } catch (err) {
       set({ sessionError: (err as Error).message });
@@ -402,7 +401,7 @@ export const useStore = create<State & Actions>((set, getState) => ({
         },
       },
     }));
-    const es = new EventSource(`/api/cycles/${cycleId}/events`);
+    const es = new EventSource(withKey(`/api/cycles/${cycleId}/events`));
     streams.set(cycleId, es);
     // Text deltas are coalesced per animation frame to keep rendering cheap during streaming.
     let pending = '';

@@ -85,6 +85,40 @@ export class Auth {
     return { idHash: r.id_hash, principal: r.principal, guestSpace: r.guest_space, csrf: r.csrf, expiresAt: r.expires_at };
   }
 
+  /** Constant-time comparison of the origin-bound request key. */
+  keyMatches(session: Session, key: string): boolean {
+    const a = Buffer.from(sha256(key));
+    const b = Buffer.from(sha256(session.csrf));
+    return timingSafeEqual(a, b);
+  }
+
+  stillValid(idHash: string): boolean {
+    return !!this.db.prepare('SELECT 1 FROM auth_sessions WHERE id_hash = ? AND expires_at > ?').get(idHash, now());
+  }
+
+  revokeAllOwnerSessions(): void {
+    this.db.prepare("DELETE FROM auth_sessions WHERE principal = 'owner'").run();
+  }
+
+  isLocked(): boolean {
+    return !!this.db.prepare("SELECT 1 FROM settings WHERE key = 'state:locked' AND value = '1'").get();
+  }
+
+  setLocked(v: boolean): void {
+    this.db
+      .prepare("INSERT INTO settings (key, value, updated_at) VALUES ('state:locked', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at")
+      .run(v ? '1' : '0', now());
+  }
+
+  /** Marks a claim code used without creating a session (sign-in is locked). */
+  consumeClaimCode(code: string): void {
+    if (code && code.length <= 100) this.db.prepare('UPDATE claim_codes SET used_at = ? WHERE code_hash = ? AND used_at IS NULL').run(now(), sha256(code));
+  }
+
+  guestSpaceExists(id: string): boolean {
+    return !!this.db.prepare('SELECT 1 FROM guest_spaces WHERE id = ?').get(id);
+  }
+
   revoke(idHash: string): void {
     this.db.prepare('DELETE FROM auth_sessions WHERE id_hash = ?').run(idHash);
   }

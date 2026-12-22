@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { after, before, describe, test } from 'node:test';
 import type { ApprovalDTO } from '@cognition/contracts';
-import { type Client, type Harness, ofType, raw, startApp, waitFor } from './helpers.ts';
+import { Client, type Harness, claimCode, ofType, raw, startApp, waitFor } from './helpers.ts';
 
 const PASS = 'correct horse battery staple';
 
@@ -41,7 +41,8 @@ before(async () => {
 
 after(async () => {
   (h.app.auth as unknown as { unlockAttempts: number[] }).unlockAttempts = [];
-  await owner.post(`/api/approvals/${ids.approval}`, { decision: 'deny' });
+  // Decide in-process so teardown never depends on a (possibly revoked) client session.
+  h.app.gateway.decide(h.app.workspaces.owner().db, ids.approval, 'deny');
   await h.close();
 });
 
@@ -69,7 +70,7 @@ describe('guest mode', () => {
     assert.equal((await owner.get('/api/settings')).status, 200);
   });
 
-  test('entering guest mode revokes the owner session in that browser', async () => {
+  test('entering guest mode revokes every owner session and locks sign-in', async () => {
     g1 = await h.owner();
     const { oldCookie, space } = await enterGuest(g1);
     space1 = space;
@@ -77,8 +78,15 @@ describe('guest mode', () => {
     assert.ok(fs.existsSync(h.app.workspaces.guestFile(space1)));
     const stale = await raw(h.port, { path: '/api/conversations', headers: { cookie: oldCookie } });
     assert.equal(stale.status, 401);
-    const s = await raw(h.port, { path: '/api/session', headers: { cookie: oldCookie } });
-    assert.equal(s.json.authenticated, false);
+    // The owner's session in another browser ends too…
+    assert.equal((await owner.get('/api/settings')).status, 401);
+    // …and relaunching the app (a fresh sign-in link) cannot create a new owner session.
+    const code = await claimCode(h);
+    const claim = await raw(h.port, { path: `/auth/claim?code=${encodeURIComponent(code)}` });
+    assert.equal(claim.status, 302);
+    assert.equal(claim.headers.location, '/?auth=locked');
+    assert.equal(claim.headers['set-cookie'], undefined);
+    assert.equal((await raw(h.port, { path: '/api/session' })).json.locked, true);
   });
 
   test('listings never include owner data', async () => {
@@ -164,7 +172,7 @@ describe('guest mode', () => {
     assert.ok(!tools.some((t) => t.startsWith('files.')));
     assert.ok(!tools.includes('brain.search'));
     assert.ok(tools.includes('math.evaluate') && tools.includes('memory.remember'));
-    const ownerTools = (await owner.get('/api/tools')).json.map((t: { name: string }) => t.name) as string[];
+    const ownerTools = h.app.gateway.visible({ services: h.app.servicesFor(h.app.workspaces.owner()), principal: 'owner' }).map((t) => t.name);
     assert.ok(ownerTools.includes('files.read') && ownerTools.includes('brain.search'));
 
     const conv = await g1.conversation();
@@ -186,8 +194,12 @@ describe('guest mode', () => {
   });
 
   test('two guest sessions are isolated from each other', async () => {
-    g2 = await h.owner();
-    space2 = (await enterGuest(g2)).space;
+    // Only one guest session is offered at a time through the UI; isolation between guest spaces
+    // is still enforced by the server, so a second space is created directly here.
+    space2 = h.app.auth.newGuestSpace();
+    h.app.workspaces.guest(space2);
+    const s2 = h.app.auth.createSession('guest', space2);
+    g2 = new Client(h, `cognition_session=${s2.token}`, s2.session.csrf);
     assert.notEqual(space1, space2);
     const c1 = (await g1.get('/api/conversations')).json as { id: string }[];
     assert.ok(c1.length > 0);
@@ -223,7 +235,7 @@ describe('guest mode', () => {
     assert.ok(((await g1.get('/api/conversations')).json as { id: string }[]).some((c) => c.id === ids.conv));
     assert.ok(!h.app.auth.guestSpaces().some((s) => s.id === space1));
     await waitFor(() => h.app.kernel.activeCycleFor(conv) === null, 3_000);
-    assert.equal((await owner.get('/api/health')).status, 200);
+    assert.equal((await raw(h.port, { path: '/api/session' })).json.locked, false);
   });
 
   test('clear wipes the guest workspace, even with a response streaming', async () => {
@@ -262,14 +274,14 @@ describe('guest mode', () => {
   });
 
   test('the owner can list and delete guest spaces, revoking their sessions', async () => {
-    const list = (await owner.get('/api/guests')).json as { id: string; sessions: number }[];
+    const list = (await g1.get('/api/guests')).json as { id: string; sessions: number }[];
     const entry = list.find((x) => x.id === space2)!;
     assert.equal(entry.sessions, 1);
     const file = h.app.workspaces.guestFile(space2);
-    assert.equal((await owner.del(`/api/guests/${space2}`)).status, 200);
+    assert.equal((await g1.del(`/api/guests/${space2}`)).status, 200);
     assert.equal((await g2.get('/api/conversations')).status, 401);
     assert.ok(!fs.existsSync(file));
-    assert.equal((await owner.del('/api/guests/bad.id')).status, 404);
+    assert.equal((await g1.del('/api/guests/bad.id')).status, 404);
   });
 
   test('the owner workspace is intact after all guest activity', async () => {
@@ -277,9 +289,27 @@ describe('guest mode', () => {
     assert.ok(ws.getConversation(ids.conv));
     assert.ok(ws.memory.get(ids.mem));
     assert.equal(h.app.kernel.activeCycleFor(ids.liveConv), ids.liveCycle);
-    const d = await owner.post(`/api/approvals/${ids.approval}`, { decision: 'deny' });
+    const d = await g1.post(`/api/approvals/${ids.approval}`, { decision: 'deny' });
     assert.equal(d.json.status, 'denied');
-    const ev = await owner.events(ids.liveCycle);
+    const ev = await g1.events(ids.liveCycle);
     assert.equal(ev.at(-1)!.type, 'cycle.completed');
+  });
+
+  test('while locked, only the passphrase unlocks the owner, and unlocking ends guest sessions', async () => {
+    const gx = await h.owner();
+    const entered = await gx.post('/api/guest/enter', {});
+    assert.equal(entered.status, 200);
+    gx.adopt(entered);
+    const guestSpace = (await gx.get('/api/session')).json.guestSpace as string;
+    (h.app.auth as unknown as { unlockAttempts: number[] }).unlockAttempts = [];
+    const wrong = await raw(h.port, { method: 'POST', path: '/api/auth/unlock', headers: { 'content-type': 'application/json', origin: h.origin }, body: JSON.stringify({ passphrase: 'nope nope nope' }) });
+    assert.equal(wrong.status, 403);
+    const ok = await raw(h.port, { method: 'POST', path: '/api/auth/unlock', headers: { 'content-type': 'application/json', origin: h.origin }, body: JSON.stringify({ passphrase: PASS }) });
+    assert.equal(ok.status, 200);
+    const owner2 = new Client(h, ok.headers['set-cookie']![0].split(';')[0], ok.json.csrf);
+    assert.equal((await owner2.get('/api/settings')).status, 200);
+    assert.equal((await gx.get('/api/conversations')).status, 401);
+    assert.ok(!fs.existsSync(h.app.workspaces.guestFile(guestSpace)));
+    assert.equal((await raw(h.port, { path: '/api/session' })).json.locked, false);
   });
 });

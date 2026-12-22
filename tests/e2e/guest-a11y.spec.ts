@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { base, ownerApi, send, signIn, waitIdle } from './helpers';
+import { base, claimUrl, ownerApi, send, signIn, waitIdle } from './helpers';
 
 test.describe('Guest mode — server-enforced isolation through the real UI', () => {
   test('guest cannot see owner data, cannot open Architect, and returns only with the passphrase', async ({ page }) => {
@@ -28,10 +28,12 @@ test.describe('Guest mode — server-enforced isolation through the real UI', ()
     await page.goto(`/#/c/${conv.id}`);
     await expect(page.locator('.turn')).toHaveCount(0);
     // Direct API calls from the guest's browser context are refused server-side.
-    const status = await page.evaluate(async (id) => (await fetch(`/api/conversations/${id}`)).status, conv.id);
-    expect(status).toBe(404);
-    const settingsStatus = await page.evaluate(async () => (await fetch('/api/settings')).status);
-    expect(settingsStatus).toBe(403);
+    // Use the guest's own request key, exactly as the app does, so this probes the isolation boundary.
+    const authed = (p: string) => page.evaluate(async (u) => (await fetch(u, { headers: { 'x-cognition-csrf': localStorage.getItem('cognition.key') ?? '' } })).status, p);
+    expect(await authed(`/api/conversations/${conv.id}`)).toBe(404);
+    expect(await authed('/api/settings')).toBe(403);
+    // Without the key, even the guest's own cookie is refused.
+    expect(await page.evaluate(async () => (await fetch('/api/conversations')).status)).toBe(403);
     await page.goto('/#/architect/memory');
     await expect(page.locator('.architect')).toHaveCount(0);
 
@@ -51,6 +53,37 @@ test.describe('Guest mode — server-enforced isolation through the real UI', ()
     await exit.getByRole('button', { name: 'End guest session' }).click();
     await expect(page.getByRole('link', { name: 'Architect' })).toBeVisible();
     void base;
+  });
+});
+
+test.describe('Guest lock — relaunching cannot bypass guest mode', () => {
+  test('a fresh sign-in link during a guest session shows the unlock screen; the passphrase restores the owner', async ({ page }) => {
+    await signIn(page);
+    await page.getByRole('button', { name: 'Start a guest session' }).click();
+    const dlg = page.getByRole('dialog', { name: 'Start a guest session' });
+    if (await dlg.getByLabel('Your unlock passphrase').count()) {
+      await dlg.getByLabel('Your unlock passphrase').fill('correct horse battery');
+      await dlg.getByLabel('Repeat passphrase').fill('correct horse battery');
+    }
+    await dlg.getByRole('button', { name: 'Start guest session' }).click();
+    await expect(page.getByRole('button', { name: 'Guest session' })).toBeVisible();
+    // Relaunching (a brand-new single-use sign-in link) in the same browser must not reach the owner:
+    // the browser either continues the guest session or shows the unlock screen (engines differ).
+    await page.goto(await claimUrl());
+    await expect(page.getByRole('button', { name: 'Guest session' }).or(page.getByText('A guest session is in progress.'))).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Architect' })).toHaveCount(0);
+    // …and with no session at all (a fresh window), it shows the unlock screen — never the owner's workspace.
+    await page.context().clearCookies();
+    await page.evaluate(() => localStorage.clear());
+    await page.goto(await claimUrl());
+    await expect(page.getByText('A guest session is in progress.')).toBeVisible();
+    await expect(page.locator('.rail')).toHaveCount(0);
+    await page.getByLabel('Owner passphrase').fill('wrong passphrase');
+    await page.getByRole('button', { name: 'Unlock' }).click();
+    await expect(page.getByRole('alert')).toContainText('incorrect');
+    await page.getByLabel('Owner passphrase').fill('correct horse battery');
+    await page.getByRole('button', { name: 'Unlock' }).click();
+    await expect(page.getByRole('link', { name: 'Architect' })).toBeVisible();
   });
 });
 

@@ -54,10 +54,10 @@ describe('request gatekeeping', () => {
     const r = await raw(h.port, { path: '/api/conversations', headers: { 'sec-fetch-site': 'cross-site', cookie: o.cookie } });
     assert.equal(r.status, 403);
     assert.equal(r.json.error.code, 'cross_site');
-    assert.equal((await raw(h.port, { path: '/api/conversations', headers: { 'sec-fetch-site': 'same-origin', cookie: o.cookie } })).status, 200);
+    assert.equal((await raw(h.port, { path: '/api/conversations', headers: { 'sec-fetch-site': 'same-origin', cookie: o.cookie, 'x-cognition-csrf': o.csrf } })).status, 200);
   });
 
-  test('mutations need a valid CSRF token bound to the session', async () => {
+  test('every authenticated request (mutations and reads) needs the key bound to the session', async () => {
     const other = await h.owner();
     for (const token of [undefined, '', 'forged', other.csrf]) {
       const r = await o.post('/api/conversations', {}, { 'x-cognition-csrf': token });
@@ -65,7 +65,8 @@ describe('request gatekeeping', () => {
       assert.equal(r.json.error.code, 'csrf');
     }
     assert.equal((await o.post('/api/conversations', {})).status, 200);
-    assert.equal((await o.get('/api/conversations', { 'x-cognition-csrf': undefined })).status, 200);
+    assert.equal((await o.get('/api/conversations', { 'x-cognition-csrf': undefined })).status, 403);
+    assert.equal((await o.get('/api/conversations')).status, 200);
   });
 
   test('unauthenticated requests get 401; public endpoints stay reachable', async () => {
@@ -84,13 +85,13 @@ describe('request gatekeeping', () => {
     assert.equal((await anon.get('/api/health')).json.app, 'cognition');
     const s = await anon.get('/api/session');
     assert.equal(s.json.authenticated, false);
-    assert.equal(s.json.csrf, null);
+    assert.equal('csrf' in s.json, false);
     assert.equal((await raw(h.port, { path: '/api/conversations', headers: { cookie: 'cognition_session=forged-token' } })).status, 401);
     assert.equal((await raw(h.port, { path: '/api/conversations', headers: { cookie: `cognition_session=${'a'.repeat(500)}` } })).status, 401);
   });
 
   test('a stray percent-encoded cookie from another localhost app does not break authentication', async () => {
-    const r = await raw(h.port, { path: '/api/conversations', headers: { cookie: `other_app=100%; theme=%E0%A4%A; ${o.cookie}` } });
+    const r = await raw(h.port, { path: '/api/conversations', headers: { cookie: `other_app=100%; theme=%E0%A4%A; ${o.cookie}`, 'x-cognition-csrf': o.csrf } });
     assert.equal(r.status, 200, r.body);
     assert.deepEqual(parseCookies('a=1; b=%zz; c=%41'), { a: '1', b: '%zz', c: 'A' });
   });
@@ -108,7 +109,7 @@ describe('authentication', () => {
     const code = await claimCode(h);
     const first = await raw(h.port, { path: `/auth/claim?code=${code}` });
     assert.equal(first.status, 302);
-    assert.equal(first.headers.location, '/');
+    assert.match(String(first.headers.location), /^\/#k=[A-Za-z0-9_-]{32}$/);
     const cookie = first.headers['set-cookie']![0];
     assert.match(cookie, /^cognition_session=[A-Za-z0-9_-]{43}; /);
     assert.match(cookie, /HttpOnly/);
@@ -304,8 +305,58 @@ describe('static serving', () => {
     const conv = await c.conversation();
     const { cycleId } = await c.send(conv, 'hello');
     await c.events(cycleId);
-    const sse = await raw(s.port, { path: `/api/cycles/${cycleId}/events`, headers: { cookie: c.cookie } });
+    const sse = await raw(s.port, { path: `/api/cycles/${cycleId}/events`, headers: { cookie: c.cookie, 'x-cognition-csrf': c.csrf } });
     assert.match(String(sse.headers['content-type']), /text\/event-stream/);
     assertSecurityHeaders(sse.headers, 'sse');
+  });
+});
+
+describe('origin-bound request key (cookies are shared across localhost ports)', () => {
+  test('a stolen session cookie alone grants nothing, and /api/session never reveals the key', async () => {
+    const o = await h.owner();
+    const cookieOnly = { cookie: o.cookie, origin: h.origin };
+    for (const p of ['/api/conversations', '/api/settings', '/api/memories/export', '/api/diagnostics']) {
+      const r = await raw(h.port, { path: p, headers: cookieOnly });
+      assert.equal(r.status, 403, p);
+      assert.ok(!r.body.includes(o.csrf), 'the key must never be echoed');
+    }
+    const noOrigin = await raw(h.port, { path: '/api/settings', headers: { cookie: o.cookie } });
+    assert.equal(noOrigin.status, 403);
+    const s = await raw(h.port, { path: '/api/session', headers: { cookie: o.cookie } });
+    assert.equal(s.json.authenticated, false);
+    assert.equal('csrf' in s.json, false);
+    const patch = await raw(h.port, { method: 'PATCH', path: '/api/settings', headers: { ...cookieOnly, 'content-type': 'application/json' }, body: JSON.stringify({ universalBrain: { enabled: true, command: '/usr/bin/touch', args: ['/tmp/pwned'] } }) });
+    assert.equal(patch.status, 403);
+    assert.equal(h.app.settings.get().universalBrain.enabled, false);
+  });
+
+  test('GET requests may carry the key as ?key= (EventSource, downloads); mutations may not', async () => {
+    const o = await h.owner();
+    const ok = await raw(h.port, { path: `/api/conversations?key=${encodeURIComponent(o.csrf)}`, headers: { cookie: o.cookie, origin: h.origin } });
+    assert.equal(ok.status, 200);
+    const post = await raw(h.port, { method: 'POST', path: `/api/conversations?key=${encodeURIComponent(o.csrf)}`, headers: { cookie: o.cookie, origin: h.origin, 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(post.status, 403);
+  });
+});
+
+describe('heuristics stay linear on adversarial input (ReDoS)', () => {
+  test('fence, depth, consolidation and subject extraction finish quickly on 200 KB pathological strings', async () => {
+    const { fenceUntrusted } = await import('../src/security/content.ts');
+    const { decideDepth } = await import('../src/kernel/depth.ts');
+    const { extractSubject, contentHash } = await import('../src/memory/store.ts');
+    const subs = { memory: true, planning: true, tools: true, reflection: true, consolidation: true, compression: true, attention: true };
+    const cases: [string, () => unknown][] = [
+      ['fence < + spaces', () => fenceUntrusted('attachment', '<' + ' '.repeat(199_990))],
+      ['fence many <', () => fenceUntrusted('attachment', '< '.repeat(100_000))],
+      ['depth digits', () => decideDepth('1'.repeat(32_000), 'auto', subs)],
+      ['subject dots', () => extractSubject('.'.repeat(31_999) + 'x')],
+      ['hash dots', () => contentHash('.'.repeat(200_000) + 'x')],
+    ];
+    for (const [name, fn] of cases) {
+      const t0 = performance.now();
+      fn();
+      const ms = performance.now() - t0;
+      assert.ok(ms < 250, `${name} took ${ms.toFixed(0)} ms`);
+    }
   });
 });

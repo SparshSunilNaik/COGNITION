@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { LAB_CONFIGS, type ProviderHealth } from '@cognition/contracts';
-import { del, get, post } from '../../lib/api';
+import { del, get, post, withKey } from '../../lib/api';
 import { useStore } from '../../lib/store';
 import { dateTime, DEPTH_LABELS, duration, isEmbeddingModel, num, pct, plural, seconds, truncate } from '../../lib/format';
 import { useApi, Section, Explain, KV, Empty, ErrorNote, StatusChip, Meter, ConfirmButton, Notice, errorText, useBusy } from './kit';
@@ -849,7 +849,7 @@ function LiveRun({ runId, onProgress, onFinished }: { runId: string; onProgress:
   useEffect(() => {
     let closed = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
-    const es = new EventSource(`/api/lab/runs/${runId}/events`);
+    const es = new EventSource(withKey(`/api/lab/runs/${runId}/events`));
     es.addEventListener('progress', (e) => {
       const p = JSON.parse((e as MessageEvent).data) as Progress;
       setProg(p);

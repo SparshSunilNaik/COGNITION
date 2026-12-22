@@ -139,7 +139,7 @@ export function readEvents(c: Client, cycleId: string, opts: EventOpts = {}): Pr
   return new Promise((resolve, reject) => {
     const events: CycleEvent[] = [];
     let done = false;
-    const headers: Record<string, string> = { host: `127.0.0.1:${c.h.port}`, cookie: c.cookie, origin: c.h.origin };
+    const headers: Record<string, string> = { host: `127.0.0.1:${c.h.port}`, cookie: c.cookie, origin: c.h.origin, 'x-cognition-csrf': c.csrf };
     if (opts.lastEventId !== undefined) headers['last-event-id'] = String(opts.lastEventId);
     const q = opts.after !== undefined ? `?after=${opts.after}` : '';
     const req = http.request({ host: '127.0.0.1', port: c.h.port, path: `/api/cycles/${cycleId}/events${q}`, headers, setHost: false, agent: false }, (res) => {
@@ -263,8 +263,10 @@ export async function claimOwner(h: Harness): Promise<Client> {
   const set = c.headers['set-cookie']?.[0];
   if (c.status !== 302 || !set) throw new Error(`claim failed: ${c.status}`);
   const cookie = set.split(';')[0];
-  const s = await raw(h.port, { path: '/api/session', headers: { cookie } });
-  return new Client(h, cookie, s.json.csrf as string);
+  // The origin-bound request key arrives only in the redirect fragment (never via /api/session).
+  const key = String(c.headers.location ?? '').split('#k=')[1];
+  if (!key) throw new Error(`claim redirect carried no key: ${c.headers.location}`);
+  return new Client(h, cookie, key);
 }
 
 export async function waitFor(fn: () => boolean | Promise<boolean>, timeoutMs = 5_000, stepMs = 10): Promise<void> {

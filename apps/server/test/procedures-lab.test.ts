@@ -187,7 +187,7 @@ describe('laboratory (fixture mechanics only)', () => {
   test('progress is streamed and runs can be cancelled and deleted', async () => {
     const start = await o.post('/api/lab/runs', { configs: ['A', 'B', 'C', 'D'], provider: 'fixture', model: 'fixture-reader', repetitions: 2 });
     const id = start.json.id as string;
-    const progress = raw(h.port, { path: `/api/lab/runs/${id}/events`, headers: { cookie: o.cookie } });
+    const progress = raw(h.port, { path: `/api/lab/runs/${id}/events`, headers: { cookie: o.cookie, 'x-cognition-csrf': o.csrf } });
     await waitFor(async () => (await o.get(`/api/lab/runs/${id}`)).json.results.length >= 1, 10_000, 5);
     assert.equal((await o.post(`/api/lab/runs/${id}/cancel`)).json.cancelled, true);
     const run = await waitForRun(id);

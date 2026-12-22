@@ -1,5 +1,6 @@
 import type { Principal } from '@cognition/contracts';
 import { detectSecrets, isSensitive } from '../security/content.ts';
+import { trimEndChars } from '../util.ts';
 import type { MemoryStore } from './store.ts';
 import { extractSubject } from './store.ts';
 import type { ProcedureRegistry } from '../procedures/registry.ts';
@@ -38,8 +39,9 @@ export function consolidate(input: ConsolidationInput, store: MemoryStore, proce
   const rememberTool = input.toolOutcomes.find((o) => o.tool === 'memory.remember');
 
   const sentences = input.userText
+    .slice(0, 4000)
     .split(/(?<=[.!?])\s+|\n+/)
-    .map((s) => s.trim().replace(/[.!]+$/, ''))
+    .map((s) => trimEndChars(s.trim(), '.!'))
     .filter((s) => s.length > 5);
   for (const s of sentences) {
     const explicit = s.match(EXPLICIT);

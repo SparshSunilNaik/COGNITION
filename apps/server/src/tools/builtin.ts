@@ -5,6 +5,7 @@ import type { MemoryStore } from '../memory/store.ts';
 import type { Retriever } from '../memory/retrieval.ts';
 import type { BrainAdapter } from '../integrations/universal-brain.ts';
 import { evaluateExpression } from './math.ts';
+import { trimEndChars } from '../util.ts';
 import type { ToolDef, ToolRegistry } from './gateway.ts';
 
 const MAX_FILE_BYTES = 200_000;
@@ -148,7 +149,10 @@ export function registerBuiltinTools(reg: ToolRegistry): void {
     run: async ({ title, content }, ctx) => {
       const store = ctx.services.memory as MemoryStore;
       // Provenance: content the user literally wrote is "observed"; anything paraphrased by the model is "interpreted".
-      const literal = ctx.userText.toLowerCase().includes(content.toLowerCase().replace(/[.!]+$/, '').slice(0, 200));
+      const norm = (x: string) => trimEndChars(x.toLowerCase().replace(/\s+/g, ' ').trim(), '.!');
+      const wanted = norm(content);
+      // The whole fact must appear in the user's own words (and be substantive) to count as “observed”.
+      const literal = wanted.length >= 8 && norm(ctx.userText).includes(wanted);
       const r = store.create({
         kind: 'semantic',
         title,

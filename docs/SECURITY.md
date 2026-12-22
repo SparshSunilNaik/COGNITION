@@ -6,9 +6,10 @@ COGNITION runs on one person’s computer and handles their private memories. Th
 
 | Threat | In scope | Main controls |
 | --- | --- | --- |
-| Malicious website in the owner’s browser calling `127.0.0.1:7099` (CSRF, DNS rebinding) | ✓ | Host allowlist (421 on any other Host), Origin allowlist, `Sec-Fetch-Site: cross-site` rejected, SameSite=Strict HttpOnly cookie, per-session CSRF header on every mutation, no CORS headers at all |
+| Malicious website in the owner’s browser calling `127.0.0.1:7099` (CSRF, DNS rebinding) | ✓ | Host allowlist (421 on any other Host), Origin allowlist, `Sec-Fetch-Site: cross-site` rejected, SameSite=Strict HttpOnly cookie, no CORS headers at all |
+| **Another local web app receiving the session cookie** (browsers don’t isolate cookies by port on 127.0.0.1) | ✓ | The cookie alone grants nothing: every authenticated request (reads included) must carry a per-session **request key** that only COGNITION’s origin holds — delivered once in the sign-in redirect’s URL fragment (never sent to any server), kept in origin-scoped storage, never returned by any endpoint |
 | Other local processes / users | ✓ (unprivileged) | Loopback-only bind; session tokens are 256-bit random, only SHA-256 hashes stored; `owner.token`, databases and backups are `0600` in a `0700` directory |
-| A guest using the UI or the API directly | ✓ | Separate principal *and* separate database file per guest session; single session→storage mapping (`App.workspaceFor`); owner routes checked before handlers run; guest tool set excludes files and Universal Brain; passphrase (scrypt N=2¹⁵) rate-limited 5/min |
+| A guest using the UI or the API directly | ✓ | Separate principal *and* separate database file per guest session; single session→storage mapping (`App.workspaceFor`, re-validated after request bodies arrive); owner routes checked before handlers run; guest tool set excludes files and Universal Brain; entering guest mode ends **every** owner session and **locks sign-in** (relaunching the app or a new sign-in link shows a passphrase unlock, never the owner’s workspace); passphrase (scrypt N=2¹⁵) rate-limited 5/min |
 | Prompt injection via retrieved memory, tool output, attachments, summaries | ✓ (mitigated) | Untrusted content is fenced in tagged data blocks with closing tags neutralised (whitespace-tolerant), under an explicit “data, not instructions” rule; tools require schema-valid arguments and approval for writes regardless of what the model says |
 | Memory poisoning | ✓ | Only the user’s own words become semantic memory; tool output/retrieved text never does; instruction-like imported or non-user memories are held for review (and excluded from retrieval until approved); no code path lets memory alter settings or permissions |
 | Unauthorised or runaway tool execution | ✓ | Fail-closed gateway (registry → principal → owner enablement → availability → zod schema → approval → timeout/abort → output cap → audit record); budgets cap model and tool calls per cycle; deadline per cycle |
@@ -45,6 +46,17 @@ Only loopback provider URLs are accepted (enforced when settings are saved and w
 | 10 | Approval window (300 s) longer than the cycle deadline (240 s) | Deadline pauses while awaiting a human decision |
 | 11 | A conflicting fact awaiting review superseded the active value immediately | Supersede only when the newer fact becomes active (including on approval) |
 | 12 | Immersion showed “Thinking” while actually awaiting approval and hid the approval panel | Immersion reuses the Interface status logic and approval panel |
+
+### Independent security review (second pass, adversarial, read-only) — all fixed
+| # | Severity | Finding | Fix |
+| --- | --- | --- | --- |
+| 13 | **High** | The session cookie is sent to every web server on 127.0.0.1 (cookies ignore ports); `/api/session` then handed out the CSRF token, so any other local web app could replay the cookie and act as the owner — up to configuring and running a Universal Brain command | Origin-bound request key required on every authenticated request; never returned by `/api/session`; GET-only `?key=` for EventSource/downloads (tests: stolen cookie gets 403 everywhere and cannot change settings) |
+| 14 | Medium | Guest mode bypass: entering guest mode revoked only the current browser’s owner session; another tab, or relaunching the app (which mints a fresh sign-in link), regained owner access | All owner sessions revoked on guest entry + sign-in lock until the passphrase is entered (`/api/auth/unlock`); unlocking ends guest sessions |
+| 15 | Medium | Quadratic regexes on guest-supplied text (fence `<\s*/?\s*tag`, arithmetic detector, `[.!]+$`) stalled the server up to 30 s per message | Linear patterns, a linear trailing-character trim, bounded heuristic inputs (tests time 200 KB adversarial strings < 250 ms) |
+| 16 | Medium | Resuming an objective posted the model-written title as the *user’s* message, so model text could become a pinned instruction or an “observed” memory | Resume turns use fixed text and skip constraint extraction and fact consolidation |
+| 17 | Low–Medium | An approval decision re-activated an objective the owner had paused meanwhile | Approval only resumes objectives that are awaiting approval; paused/cancelled stay so |
+| 18 | Low | A slow in-flight request outlived session revocation and recreated a deleted guest database | Session re-checked when storage is resolved; guest storage only for registered spaces |
+| 19 | Low | “Said by the user” provenance compared only the first 200 characters | Whole normalised content must appear in the user’s words (and be substantive) |
 
 ## Known limitations (security)
 - Oversized *chunked* uploads (no Content-Length) are cut by connection reset rather than a 413 response; nothing is accepted.

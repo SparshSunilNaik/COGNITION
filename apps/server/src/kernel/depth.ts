@@ -9,13 +9,15 @@ import type { Depth, DepthRequest, Subsystems } from '@cognition/contracts';
 const GREETING = /^(hi|hello|hey|yo|hiya|good (morning|afternoon|evening)|thanks|thank you|cheers|ok(ay)?|cool|nice|great|bye|goodbye|gm|gn)\b[\s!.,?]*$/i;
 const RECALL =
   /\b(remember(ed)?|recall|last time|earlier|before|previously|you told me|i told you|i said|i mentioned|my|mine|our|about me|do you know|what did|what was|what is my|who is my|where do i|preferences?|favou?rite|notes?)\b/i;
-const ARITH = /\d[\d,.]*\s*(?:[-+*/^×÷x]|\bplus\b|\bminus\b|\btimes\b|\bdivided by\b|\bto the power of\b)\s*\(?-?\d/i;
+const ARITH = /\d\s*(?:[-+*/^×÷x]|\bplus\b|\bminus\b|\btimes\b|\bdivided by\b|\bto the power of\b)\s*\(?-?\d/i;
 const TIME = /\b(today|tomorrow|yesterday|date|time is it|what time|weekday|day of the week|days? (from|after|until|ago)|weeks? (from|ago)|current(ly)? (date|time))\b/i;
 const FILES = /\b(files?|folder|document|read the|write (a|the|to) file|save (it|this) (to|as))\b/i;
 const REMEMBER = /\b(remember (that|this|my)|don['’]t forget|note that|save (this|that) to memory|keep in mind)\b/i;
 const MULTISTEP = /\b(step[- ]by[- ]step|plan|first .* then|and then|calculate|compute|work out)\b/i;
 
-export function decideDepth(text: string, requested: DepthRequest, subsystems: Subsystems): { depth: Depth; reason: string } {
+export function decideDepth(fullText: string, requested: DepthRequest, subsystems: Subsystems): { depth: Depth; reason: string } {
+  // Heuristics only need the opening of a message; bounding the input keeps every regex linear-time safe.
+  const text = fullText.slice(0, 4000);
   const clampToAvailable = (d: Depth, reason: string): { depth: Depth; reason: string } => {
     if (d === 'deliberate' && !(subsystems.planning && subsystems.tools)) {
       return subsystems.memory ? { depth: 'recall', reason: `${reason} — planning/tools disabled, using recall` } : { depth: 'direct', reason: `${reason} — planning/tools disabled` };

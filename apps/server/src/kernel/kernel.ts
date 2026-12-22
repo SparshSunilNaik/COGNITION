@@ -367,7 +367,9 @@ export class Kernel {
       if (!provider) throw new ProviderError('unreachable', `Provider “${req.provider}” is not configured`);
 
       // 1–2. Objective & constraints: standing instructions are pinned so compression can never drop them.
-      if (subs.attention) {
+      // Resume turns are system-generated: never mine them for user instructions or facts.
+      const systemTurn = !!req.overrides?.resumeObjectiveId;
+      if (subs.attention && !systemTurn) {
         const found = extractConstraints(req.content);
         if (found.length) ws.addConstraints(req.conversationId, found, ctx.userMessage.id);
       }
@@ -568,7 +570,7 @@ export class Kernel {
             mode: consolidationMode,
             conversationId: req.conversationId,
             cycleId: c.id,
-            userText: req.content,
+            userText: req.overrides?.resumeObjectiveId ? '' : req.content,
             depth: depth ?? 'direct',
             planGoal,
             toolOutcomes: toolOutcomes.map((o) => ({ tool: o.tool, ok: o.ok, summary: o.summary, executionId: o.executionId, args: o.args })),
@@ -684,7 +686,7 @@ export class Kernel {
       onApprovalRequested: (a: import('@cognition/contracts').ApprovalDTO) => {
         c.deadline?.pause();
         setStatus('awaiting_approval');
-        ws.objectives.transition(objectiveId, 'awaiting_approval');
+        if (ws.objectives.status(objectiveId) === 'active') ws.objectives.transition(objectiveId, 'awaiting_approval');
         ws.objectives.updateStep(step.id, { status: 'awaiting_approval' });
         this.emit(c, { type: 'step.updated', stepId: step.id, status: 'awaiting_approval' });
         this.emit(c, { type: 'approval.requested', approval: a });
@@ -692,7 +694,8 @@ export class Kernel {
       onApprovalResolved: (id: string, d: 'approved' | 'denied' | 'expired') => {
         c.deadline?.resume();
         setStatus('running');
-        ws.objectives.transition(objectiveId, 'active');
+        // A decision must not undo a pause or cancellation made while the approval was pending.
+        if (ws.objectives.status(objectiveId) === 'awaiting_approval') ws.objectives.transition(objectiveId, 'active');
         this.emit(c, { type: 'approval.resolved', approvalId: id, decision: d });
       },
       onStarted: (executionId: string, tool: string, args: Record<string, unknown>) => this.emit(c, { type: 'tool.started', executionId, tool, args }),
